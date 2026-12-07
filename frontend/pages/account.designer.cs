@@ -1,5 +1,6 @@
 ﻿using System.Drawing;
 using System.Windows.Forms;
+using CV_Analyser.Frontend.Atoms;
 
 namespace CV_Analyser.Frontend.Pages
 {
@@ -16,11 +17,26 @@ namespace CV_Analyser.Frontend.Pages
         /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
-            if (disposing && (components != null))
+            if (disposing)
             {
-                components.Dispose();
+                DisposePictureBoxImage(this.pictureBox_Back);
+                DisposePictureBoxImage(this.pictureBox_Eye);
+                DisposePictureBoxImage(this.pictureBox_Eye_Again);
+                if (components != null)
+                {
+                    components.Dispose();
+                }
             }
             base.Dispose(disposing);
+        }
+
+        private static void DisposePictureBoxImage(PictureBox box)
+        {
+            if (box != null && box.Image != null)
+            {
+                box.Image.Dispose();
+                box.Image = null;
+            }
         }
 
         #region Windows Form Designer generated code
@@ -31,593 +47,492 @@ namespace CV_Analyser.Frontend.Pages
         /// </summary>
         private void InitializeComponent()
         {
-            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(C_Account));
             this.tableLayoutPanel_Window = new System.Windows.Forms.TableLayoutPanel();
+            this.panel_Hero = new System.Windows.Forms.Panel();
+            this.badge_Brand = new CV_Analyser.Frontend.Atoms.C_Badge_Pill();
             this.label_Welcome = new System.Windows.Forms.Label();
-            this.groupBox_Panel = new System.Windows.Forms.GroupBox();
+            this.label_Tagline = new System.Windows.Forms.Label();
+            this.card_Panel = new CV_Analyser.Frontend.Atoms.C_Modern_Card();
             this.tableLayoutPanel_Panel = new System.Windows.Forms.TableLayoutPanel();
-            this.groupBox_Phone = new System.Windows.Forms.GroupBox();
-            this.tableLayoutPanel_Phone = new System.Windows.Forms.TableLayoutPanel();
-            this.maskedTextBox_Phone = new System.Windows.Forms.MaskedTextBox();
-            this.groupBox_Mail = new System.Windows.Forms.GroupBox();
-            this.tableLayoutPanel_Mail = new System.Windows.Forms.TableLayoutPanel();
-            this.textBox_Mail = new System.Windows.Forms.TextBox();
             this.tableLayoutPanel_Top = new System.Windows.Forms.TableLayoutPanel();
             this.pictureBox_Back = new System.Windows.Forms.PictureBox();
             this.label_Header = new System.Windows.Forms.Label();
-            this.groupBox_Username = new System.Windows.Forms.GroupBox();
-            this.tableLayoutPanel_Username = new System.Windows.Forms.TableLayoutPanel();
+            this.label_Mail = new System.Windows.Forms.Label();
+            this.textBox_Mail = new System.Windows.Forms.TextBox();
+            this.label_Phone = new System.Windows.Forms.Label();
+            this.maskedTextBox_Phone = new System.Windows.Forms.MaskedTextBox();
+            this.label_Username = new System.Windows.Forms.Label();
             this.textBox_Username = new System.Windows.Forms.TextBox();
-            this.groupBox_Password = new System.Windows.Forms.GroupBox();
+            this.label_Password = new System.Windows.Forms.Label();
             this.tableLayoutPanel_Password = new System.Windows.Forms.TableLayoutPanel();
-            this.pictureBox_Eye = new System.Windows.Forms.PictureBox();
             this.textBox_Password = new System.Windows.Forms.TextBox();
-            this.groupBox_Password_Again = new System.Windows.Forms.GroupBox();
+            this.pictureBox_Eye = new System.Windows.Forms.PictureBox();
+            this.label_Password_Again = new System.Windows.Forms.Label();
             this.tableLayoutPanel_Password_Again = new System.Windows.Forms.TableLayoutPanel();
-            this.pictureBox_Eye_Again = new System.Windows.Forms.PictureBox();
             this.textBox_Password_Again = new System.Windows.Forms.TextBox();
-            this.tableLayoutPanel_Create = new System.Windows.Forms.TableLayoutPanel();
+            this.pictureBox_Eye_Again = new System.Windows.Forms.PictureBox();
             this.button_Create = new System.Windows.Forms.Button();
+
             this.tableLayoutPanel_Window.SuspendLayout();
-            this.groupBox_Panel.SuspendLayout();
+            this.panel_Hero.SuspendLayout();
+            this.card_Panel.SuspendLayout();
             this.tableLayoutPanel_Panel.SuspendLayout();
-            this.groupBox_Phone.SuspendLayout();
-            this.tableLayoutPanel_Phone.SuspendLayout();
-            this.groupBox_Mail.SuspendLayout();
-            this.tableLayoutPanel_Mail.SuspendLayout();
             this.tableLayoutPanel_Top.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox_Back)).BeginInit();
-            this.groupBox_Username.SuspendLayout();
-            this.tableLayoutPanel_Username.SuspendLayout();
-            this.groupBox_Password.SuspendLayout();
             this.tableLayoutPanel_Password.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox_Eye)).BeginInit();
-            this.groupBox_Password_Again.SuspendLayout();
             this.tableLayoutPanel_Password_Again.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox_Eye_Again)).BeginInit();
-            this.tableLayoutPanel_Create.SuspendLayout();
             this.SuspendLayout();
-            // 
+
+            //
             // tableLayoutPanel_Window
-            // 
-            this.tableLayoutPanel_Window.AccessibleRole = System.Windows.Forms.AccessibleRole.Pane;
+            //
             this.tableLayoutPanel_Window.BackColor = System.Drawing.Color.Transparent;
-            this.tableLayoutPanel_Window.ColumnCount = 5;
-            this.tableLayoutPanel_Window.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 5F));
-            this.tableLayoutPanel_Window.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 38F));
-            this.tableLayoutPanel_Window.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 15F));
-            this.tableLayoutPanel_Window.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 37F));
-            this.tableLayoutPanel_Window.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 5F));
-            this.tableLayoutPanel_Window.Controls.Add(this.label_Welcome, 1, 1);
-            this.tableLayoutPanel_Window.Controls.Add(this.groupBox_Panel, 3, 1);
+            this.tableLayoutPanel_Window.ColumnCount = 4;
+            this.tableLayoutPanel_Window.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 6F));
+            this.tableLayoutPanel_Window.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 42F));
+            this.tableLayoutPanel_Window.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 46F));
+            this.tableLayoutPanel_Window.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 6F));
+            this.tableLayoutPanel_Window.Controls.Add(this.panel_Hero, 1, 1);
+            this.tableLayoutPanel_Window.Controls.Add(this.card_Panel, 2, 1);
             this.tableLayoutPanel_Window.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tableLayoutPanel_Window.Font = new System.Drawing.Font("Segoe UI", 19.8F, System.Drawing.FontStyle.Bold);
-            this.tableLayoutPanel_Window.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(200)))), ((int)(((byte)(210)))), ((int)(((byte)(229)))));
-            this.tableLayoutPanel_Window.Location = new System.Drawing.Point(2, 2);
-            this.tableLayoutPanel_Window.Margin = new System.Windows.Forms.Padding(2);
+            this.tableLayoutPanel_Window.Location = new System.Drawing.Point(0, 0);
             this.tableLayoutPanel_Window.Name = "tableLayoutPanel_Window";
-            this.tableLayoutPanel_Window.Padding = new System.Windows.Forms.Padding(2);
             this.tableLayoutPanel_Window.RowCount = 3;
-            this.tableLayoutPanel_Window.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 5F));
-            this.tableLayoutPanel_Window.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 90F));
-            this.tableLayoutPanel_Window.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 5F));
-            this.tableLayoutPanel_Window.Size = new System.Drawing.Size(1258, 779);
+            this.tableLayoutPanel_Window.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 6F));
+            this.tableLayoutPanel_Window.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 88F));
+            this.tableLayoutPanel_Window.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 6F));
+            this.tableLayoutPanel_Window.Size = new System.Drawing.Size(1060, 720);
             this.tableLayoutPanel_Window.TabIndex = 0;
-            // 
+
+            //
+            // panel_Hero
+            //
+            this.panel_Hero.Anchor = System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+            this.panel_Hero.BackColor = System.Drawing.Color.Transparent;
+            this.panel_Hero.Controls.Add(this.label_Tagline);
+            this.panel_Hero.Controls.Add(this.label_Welcome);
+            this.panel_Hero.Controls.Add(this.badge_Brand);
+            this.panel_Hero.Location = new System.Drawing.Point(72, 220);
+            this.panel_Hero.Name = "panel_Hero";
+            this.panel_Hero.Padding = new System.Windows.Forms.Padding(8, 12, 24, 12);
+            this.panel_Hero.Size = new System.Drawing.Size(420, 260);
+            this.panel_Hero.TabIndex = 0;
+
+            //
+            // badge_Brand
+            //
+            this.badge_Brand.Location = new System.Drawing.Point(10, 14);
+            this.badge_Brand.Name = "badge_Brand";
+            this.badge_Brand.Size = new System.Drawing.Size(140, 24);
+            this.badge_Brand.TabIndex = 0;
+            this.badge_Brand.Text = "NEW ACCOUNT";
+            this.badge_Brand.Tone = "accent";
+
+            //
             // label_Welcome
-            // 
-            this.label_Welcome.AccessibleRole = System.Windows.Forms.AccessibleRole.Text;
-            this.label_Welcome.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.label_Welcome.Font = new System.Drawing.Font("Segoe UI", 19.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label_Welcome.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(228)))), ((int)(((byte)(232)))), ((int)(((byte)(242)))));
-            this.label_Welcome.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.label_Welcome.Location = new System.Drawing.Point(66, 42);
-            this.label_Welcome.Margin = new System.Windows.Forms.Padding(2);
+            //
+            this.label_Welcome.AutoSize = true;
+            this.label_Welcome.Font = new System.Drawing.Font("Segoe UI", 26F, System.Drawing.FontStyle.Bold);
+            this.label_Welcome.Location = new System.Drawing.Point(6, 48);
             this.label_Welcome.Name = "label_Welcome";
-            this.label_Welcome.Padding = new System.Windows.Forms.Padding(2);
-            this.label_Welcome.Size = new System.Drawing.Size(472, 693);
+            this.label_Welcome.Size = new System.Drawing.Size(260, 48);
             this.label_Welcome.TabIndex = 0;
-            this.label_Welcome.Text = "CV Analyser\r\nTalent Search Made Easy";
-            this.label_Welcome.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            // 
-            // groupBox_Panel
-            // 
-            this.groupBox_Panel.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.groupBox_Panel.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(200)))), ((int)(((byte)(210)))), ((int)(((byte)(229)))));
-            this.groupBox_Panel.Controls.Add(this.tableLayoutPanel_Panel);
-            this.groupBox_Panel.Font = new System.Drawing.Font("Segoe UI Semibold", 16.2F, System.Drawing.FontStyle.Bold);
-            this.groupBox_Panel.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(228)))), ((int)(((byte)(232)))), ((int)(((byte)(242)))));
-            this.groupBox_Panel.Location = new System.Drawing.Point(730, 42);
-            this.groupBox_Panel.Margin = new System.Windows.Forms.Padding(2);
-            this.groupBox_Panel.Name = "groupBox_Panel";
-            this.groupBox_Panel.Padding = new System.Windows.Forms.Padding(2);
-            this.groupBox_Panel.Size = new System.Drawing.Size(459, 693);
-            this.groupBox_Panel.TabIndex = 0;
-            this.groupBox_Panel.TabStop = false;
-            // 
+            this.label_Welcome.Text = "CV Analyser";
+
+            //
+            // label_Tagline
+            //
+            this.label_Tagline.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Regular);
+            this.label_Tagline.Location = new System.Drawing.Point(10, 106);
+            this.label_Tagline.Name = "label_Tagline";
+            this.label_Tagline.Size = new System.Drawing.Size(380, 96);
+            this.label_Tagline.TabIndex = 0;
+            this.label_Tagline.Tag = "secondary";
+            this.label_Tagline.Text = "Talent Search Made Easy.\r\nCreate a secure local account with PBKDF2 password protection.";
+
+            //
+            // card_Panel
+            //
+            this.card_Panel.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.card_Panel.BorderRadius = 10;
+            this.card_Panel.Controls.Add(this.tableLayoutPanel_Panel);
+            this.card_Panel.Location = new System.Drawing.Point(520, 96);
+            this.card_Panel.Name = "card_Panel";
+            this.card_Panel.Padding = new System.Windows.Forms.Padding(26, 22, 26, 22);
+            this.card_Panel.ShowBorder = true;
+            this.card_Panel.Size = new System.Drawing.Size(446, 500);
+            this.card_Panel.TabIndex = 1;
+
+            //
             // tableLayoutPanel_Panel
-            // 
-            this.tableLayoutPanel_Panel.AccessibleRole = System.Windows.Forms.AccessibleRole.Pane;
+            //
             this.tableLayoutPanel_Panel.BackColor = System.Drawing.Color.Transparent;
-            this.tableLayoutPanel_Panel.ColumnCount = 3;
-            this.tableLayoutPanel_Panel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 5F));
-            this.tableLayoutPanel_Panel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 90F));
-            this.tableLayoutPanel_Panel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 5F));
-            this.tableLayoutPanel_Panel.Controls.Add(this.groupBox_Phone, 1, 2);
-            this.tableLayoutPanel_Panel.Controls.Add(this.groupBox_Mail, 1, 1);
-            this.tableLayoutPanel_Panel.Controls.Add(this.tableLayoutPanel_Top, 1, 0);
-            this.tableLayoutPanel_Panel.Controls.Add(this.groupBox_Username, 1, 3);
-            this.tableLayoutPanel_Panel.Controls.Add(this.groupBox_Password, 1, 4);
-            this.tableLayoutPanel_Panel.Controls.Add(this.groupBox_Password_Again, 1, 5);
-            this.tableLayoutPanel_Panel.Controls.Add(this.tableLayoutPanel_Create, 1, 6);
+            this.tableLayoutPanel_Panel.ColumnCount = 1;
+            this.tableLayoutPanel_Panel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableLayoutPanel_Panel.Controls.Add(this.tableLayoutPanel_Top, 0, 0);
+            this.tableLayoutPanel_Panel.Controls.Add(this.label_Mail, 0, 1);
+            this.tableLayoutPanel_Panel.Controls.Add(this.textBox_Mail, 0, 2);
+            this.tableLayoutPanel_Panel.Controls.Add(this.label_Phone, 0, 3);
+            this.tableLayoutPanel_Panel.Controls.Add(this.maskedTextBox_Phone, 0, 4);
+            this.tableLayoutPanel_Panel.Controls.Add(this.label_Username, 0, 5);
+            this.tableLayoutPanel_Panel.Controls.Add(this.textBox_Username, 0, 6);
+            this.tableLayoutPanel_Panel.Controls.Add(this.label_Password, 0, 7);
+            this.tableLayoutPanel_Panel.Controls.Add(this.tableLayoutPanel_Password, 0, 8);
+            this.tableLayoutPanel_Panel.Controls.Add(this.label_Password_Again, 0, 9);
+            this.tableLayoutPanel_Panel.Controls.Add(this.tableLayoutPanel_Password_Again, 0, 10);
+            this.tableLayoutPanel_Panel.Controls.Add(this.button_Create, 0, 11);
             this.tableLayoutPanel_Panel.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tableLayoutPanel_Panel.Font = new System.Drawing.Font("Segoe UI", 19.8F, System.Drawing.FontStyle.Bold);
-            this.tableLayoutPanel_Panel.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(200)))), ((int)(((byte)(210)))), ((int)(((byte)(229)))));
-            this.tableLayoutPanel_Panel.Location = new System.Drawing.Point(2, 38);
-            this.tableLayoutPanel_Panel.Margin = new System.Windows.Forms.Padding(2);
+            this.tableLayoutPanel_Panel.Location = new System.Drawing.Point(26, 22);
             this.tableLayoutPanel_Panel.Name = "tableLayoutPanel_Panel";
-            this.tableLayoutPanel_Panel.Padding = new System.Windows.Forms.Padding(2);
-            this.tableLayoutPanel_Panel.RowCount = 8;
-            this.tableLayoutPanel_Panel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 75F));
-            this.tableLayoutPanel_Panel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 75F));
-            this.tableLayoutPanel_Panel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 75F));
-            this.tableLayoutPanel_Panel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 75F));
-            this.tableLayoutPanel_Panel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 75F));
-            this.tableLayoutPanel_Panel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 75F));
-            this.tableLayoutPanel_Panel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 75F));
-            this.tableLayoutPanel_Panel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 75F));
-            this.tableLayoutPanel_Panel.Size = new System.Drawing.Size(455, 653);
+            this.tableLayoutPanel_Panel.RowCount = 12;
+            this.tableLayoutPanel_Panel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 46F));
+            this.tableLayoutPanel_Panel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 24F));
+            this.tableLayoutPanel_Panel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 40F));
+            this.tableLayoutPanel_Panel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 24F));
+            this.tableLayoutPanel_Panel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 40F));
+            this.tableLayoutPanel_Panel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 24F));
+            this.tableLayoutPanel_Panel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 40F));
+            this.tableLayoutPanel_Panel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 24F));
+            this.tableLayoutPanel_Panel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 40F));
+            this.tableLayoutPanel_Panel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 24F));
+            this.tableLayoutPanel_Panel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 42F));
+            this.tableLayoutPanel_Panel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableLayoutPanel_Panel.Size = new System.Drawing.Size(394, 522);
             this.tableLayoutPanel_Panel.TabIndex = 0;
-            // 
-            // groupBox_Phone
-            // 
-            this.groupBox_Phone.BackColor = System.Drawing.Color.Transparent;
-            this.groupBox_Phone.Controls.Add(this.tableLayoutPanel_Phone);
-            this.groupBox_Phone.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.groupBox_Phone.Font = new System.Drawing.Font("Segoe UI Semilight", 10.2F);
-            this.groupBox_Phone.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(12)))), ((int)(((byte)(14)))), ((int)(((byte)(19)))));
-            this.groupBox_Phone.Location = new System.Drawing.Point(26, 154);
-            this.groupBox_Phone.Margin = new System.Windows.Forms.Padding(2);
-            this.groupBox_Phone.Name = "groupBox_Phone";
-            this.groupBox_Phone.Padding = new System.Windows.Forms.Padding(2);
-            this.groupBox_Phone.Size = new System.Drawing.Size(401, 71);
-            this.groupBox_Phone.TabIndex = 0;
-            this.groupBox_Phone.TabStop = false;
-            this.groupBox_Phone.Text = "Enter Your Phone Number (Optional)";
-            // 
-            // tableLayoutPanel_Phone
-            // 
-            this.tableLayoutPanel_Phone.AccessibleRole = System.Windows.Forms.AccessibleRole.Pane;
-            this.tableLayoutPanel_Phone.BackColor = System.Drawing.Color.Transparent;
-            this.tableLayoutPanel_Phone.ColumnCount = 2;
-            this.tableLayoutPanel_Phone.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 350F));
-            this.tableLayoutPanel_Phone.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 50F));
-            this.tableLayoutPanel_Phone.Controls.Add(this.maskedTextBox_Phone, 0, 0);
-            this.tableLayoutPanel_Phone.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tableLayoutPanel_Phone.Font = new System.Drawing.Font("Segoe UI", 19.8F, System.Drawing.FontStyle.Bold);
-            this.tableLayoutPanel_Phone.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(200)))), ((int)(((byte)(210)))), ((int)(((byte)(229)))));
-            this.tableLayoutPanel_Phone.Location = new System.Drawing.Point(2, 25);
-            this.tableLayoutPanel_Phone.Margin = new System.Windows.Forms.Padding(2);
-            this.tableLayoutPanel_Phone.Name = "tableLayoutPanel_Phone";
-            this.tableLayoutPanel_Phone.Padding = new System.Windows.Forms.Padding(2);
-            this.tableLayoutPanel_Phone.RowCount = 1;
-            this.tableLayoutPanel_Phone.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tableLayoutPanel_Phone.Size = new System.Drawing.Size(397, 44);
-            this.tableLayoutPanel_Phone.TabIndex = 0;
-            // 
-            // maskedTextBox_Phone
-            // 
-            this.maskedTextBox_Phone.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(228)))), ((int)(((byte)(232)))), ((int)(((byte)(242)))));
-            this.maskedTextBox_Phone.Cursor = System.Windows.Forms.Cursors.IBeam;
-            this.maskedTextBox_Phone.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.maskedTextBox_Phone.Font = new System.Drawing.Font("Segoe UI", 12F);
-            this.maskedTextBox_Phone.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(12)))), ((int)(((byte)(14)))), ((int)(((byte)(19)))));
-            this.maskedTextBox_Phone.Location = new System.Drawing.Point(4, 4);
-            this.maskedTextBox_Phone.Margin = new System.Windows.Forms.Padding(2);
-            this.maskedTextBox_Phone.Mask = "000-000-0000";
-            this.maskedTextBox_Phone.Name = "maskedTextBox_Phone";
-            this.maskedTextBox_Phone.Size = new System.Drawing.Size(346, 34);
-            this.maskedTextBox_Phone.TabIndex = 2;
-            this.maskedTextBox_Phone.TextChanged += new System.EventHandler(this.F_Masked_Text_Box_Phone_Text_Changed);
-            // 
-            // groupBox_Mail
-            // 
-            this.groupBox_Mail.BackColor = System.Drawing.Color.Transparent;
-            this.groupBox_Mail.Controls.Add(this.tableLayoutPanel_Mail);
-            this.groupBox_Mail.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.groupBox_Mail.Font = new System.Drawing.Font("Segoe UI Semilight", 10.2F);
-            this.groupBox_Mail.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(12)))), ((int)(((byte)(14)))), ((int)(((byte)(19)))));
-            this.groupBox_Mail.Location = new System.Drawing.Point(26, 79);
-            this.groupBox_Mail.Margin = new System.Windows.Forms.Padding(2);
-            this.groupBox_Mail.Name = "groupBox_Mail";
-            this.groupBox_Mail.Padding = new System.Windows.Forms.Padding(2);
-            this.groupBox_Mail.Size = new System.Drawing.Size(401, 71);
-            this.groupBox_Mail.TabIndex = 0;
-            this.groupBox_Mail.TabStop = false;
-            this.groupBox_Mail.Text = "Enter Your E-Mail";
-            // 
-            // tableLayoutPanel_Mail
-            // 
-            this.tableLayoutPanel_Mail.AccessibleRole = System.Windows.Forms.AccessibleRole.Pane;
-            this.tableLayoutPanel_Mail.BackColor = System.Drawing.Color.Transparent;
-            this.tableLayoutPanel_Mail.ColumnCount = 2;
-            this.tableLayoutPanel_Mail.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 350F));
-            this.tableLayoutPanel_Mail.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 50F));
-            this.tableLayoutPanel_Mail.Controls.Add(this.textBox_Mail, 0, 0);
-            this.tableLayoutPanel_Mail.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tableLayoutPanel_Mail.Font = new System.Drawing.Font("Segoe UI", 19.8F, System.Drawing.FontStyle.Bold);
-            this.tableLayoutPanel_Mail.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(200)))), ((int)(((byte)(210)))), ((int)(((byte)(229)))));
-            this.tableLayoutPanel_Mail.Location = new System.Drawing.Point(2, 25);
-            this.tableLayoutPanel_Mail.Margin = new System.Windows.Forms.Padding(2);
-            this.tableLayoutPanel_Mail.Name = "tableLayoutPanel_Mail";
-            this.tableLayoutPanel_Mail.Padding = new System.Windows.Forms.Padding(2);
-            this.tableLayoutPanel_Mail.RowCount = 1;
-            this.tableLayoutPanel_Mail.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tableLayoutPanel_Mail.Size = new System.Drawing.Size(397, 44);
-            this.tableLayoutPanel_Mail.TabIndex = 0;
-            // 
-            // textBox_Mail
-            // 
-            this.textBox_Mail.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(228)))), ((int)(((byte)(232)))), ((int)(((byte)(242)))));
-            this.textBox_Mail.CharacterCasing = System.Windows.Forms.CharacterCasing.Lower;
-            this.textBox_Mail.Cursor = System.Windows.Forms.Cursors.IBeam;
-            this.textBox_Mail.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.textBox_Mail.Font = new System.Drawing.Font("Segoe UI", 12F);
-            this.textBox_Mail.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(12)))), ((int)(((byte)(14)))), ((int)(((byte)(19)))));
-            this.textBox_Mail.Location = new System.Drawing.Point(4, 4);
-            this.textBox_Mail.Margin = new System.Windows.Forms.Padding(2);
-            this.textBox_Mail.Name = "textBox_Mail";
-            this.textBox_Mail.Size = new System.Drawing.Size(346, 34);
-            this.textBox_Mail.TabIndex = 1;
-            this.textBox_Mail.TextChanged += new System.EventHandler(this.F_Text_Box_Mail_Text_Changed);
-            // 
+
+            //
             // tableLayoutPanel_Top
-            // 
-            this.tableLayoutPanel_Top.AccessibleRole = System.Windows.Forms.AccessibleRole.Pane;
+            //
             this.tableLayoutPanel_Top.BackColor = System.Drawing.Color.Transparent;
             this.tableLayoutPanel_Top.ColumnCount = 2;
-            this.tableLayoutPanel_Top.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 50F));
-            this.tableLayoutPanel_Top.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 100F));
+            this.tableLayoutPanel_Top.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 36F));
+            this.tableLayoutPanel_Top.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.tableLayoutPanel_Top.Controls.Add(this.pictureBox_Back, 0, 0);
             this.tableLayoutPanel_Top.Controls.Add(this.label_Header, 1, 0);
             this.tableLayoutPanel_Top.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tableLayoutPanel_Top.Font = new System.Drawing.Font("Segoe UI", 19.8F, System.Drawing.FontStyle.Bold);
-            this.tableLayoutPanel_Top.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(200)))), ((int)(((byte)(210)))), ((int)(((byte)(229)))));
-            this.tableLayoutPanel_Top.Location = new System.Drawing.Point(26, 4);
-            this.tableLayoutPanel_Top.Margin = new System.Windows.Forms.Padding(2);
+            this.tableLayoutPanel_Top.Location = new System.Drawing.Point(0, 0);
+            this.tableLayoutPanel_Top.Margin = new System.Windows.Forms.Padding(0, 0, 0, 8);
             this.tableLayoutPanel_Top.Name = "tableLayoutPanel_Top";
-            this.tableLayoutPanel_Top.Padding = new System.Windows.Forms.Padding(2);
             this.tableLayoutPanel_Top.RowCount = 1;
             this.tableLayoutPanel_Top.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tableLayoutPanel_Top.Size = new System.Drawing.Size(401, 71);
-            this.tableLayoutPanel_Top.TabIndex = 2;
-            // 
+            this.tableLayoutPanel_Top.Size = new System.Drawing.Size(394, 38);
+            this.tableLayoutPanel_Top.TabIndex = 0;
+
+            //
             // pictureBox_Back
-            // 
-            this.pictureBox_Back.AccessibleRole = System.Windows.Forms.AccessibleRole.Graphic;
+            //
+            this.pictureBox_Back.AccessibleRole = System.Windows.Forms.AccessibleRole.PushButton;
+            this.pictureBox_Back.BackColor = System.Drawing.Color.Transparent;
             this.pictureBox_Back.Cursor = System.Windows.Forms.Cursors.Hand;
             this.pictureBox_Back.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.pictureBox_Back.Image = ((System.Drawing.Image)(resources.GetObject("pictureBox_Back.Image")));
-            this.pictureBox_Back.Location = new System.Drawing.Point(4, 4);
-            this.pictureBox_Back.Margin = new System.Windows.Forms.Padding(2);
+            this.pictureBox_Back.Location = new System.Drawing.Point(0, 4);
+            this.pictureBox_Back.Margin = new System.Windows.Forms.Padding(0, 4, 6, 4);
             this.pictureBox_Back.Name = "pictureBox_Back";
-            this.pictureBox_Back.Padding = new System.Windows.Forms.Padding(2);
-            this.pictureBox_Back.Size = new System.Drawing.Size(46, 63);
+            this.pictureBox_Back.Padding = new System.Windows.Forms.Padding(3);
+            this.pictureBox_Back.Size = new System.Drawing.Size(30, 30);
             this.pictureBox_Back.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
-            this.pictureBox_Back.TabIndex = 2;
+            this.pictureBox_Back.TabIndex = 0;
             this.pictureBox_Back.TabStop = false;
             this.pictureBox_Back.Click += new System.EventHandler(this.F_Picture_Box_Back_Click);
-            // 
+
+            //
             // label_Header
-            // 
-            this.label_Header.AccessibleRole = System.Windows.Forms.AccessibleRole.Text;
+            //
             this.label_Header.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.label_Header.Font = new System.Drawing.Font("Segoe UI Semibold", 16.2F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label_Header.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(12)))), ((int)(((byte)(14)))), ((int)(((byte)(19)))));
-            this.label_Header.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.label_Header.Location = new System.Drawing.Point(54, 4);
-            this.label_Header.Margin = new System.Windows.Forms.Padding(2);
+            this.label_Header.Font = new System.Drawing.Font("Segoe UI Semibold", 17F, System.Drawing.FontStyle.Bold);
+            this.label_Header.Location = new System.Drawing.Point(40, 0);
             this.label_Header.Name = "label_Header";
-            this.label_Header.Padding = new System.Windows.Forms.Padding(2);
-            this.label_Header.Size = new System.Drawing.Size(343, 63);
+            this.label_Header.Size = new System.Drawing.Size(350, 38);
             this.label_Header.TabIndex = 0;
             this.label_Header.Text = "Create Account";
             this.label_Header.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            // 
-            // groupBox_Username
-            // 
-            this.groupBox_Username.BackColor = System.Drawing.Color.Transparent;
-            this.groupBox_Username.Controls.Add(this.tableLayoutPanel_Username);
-            this.groupBox_Username.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.groupBox_Username.Font = new System.Drawing.Font("Segoe UI Semilight", 10.2F);
-            this.groupBox_Username.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(12)))), ((int)(((byte)(14)))), ((int)(((byte)(19)))));
-            this.groupBox_Username.Location = new System.Drawing.Point(26, 229);
-            this.groupBox_Username.Margin = new System.Windows.Forms.Padding(2);
-            this.groupBox_Username.Name = "groupBox_Username";
-            this.groupBox_Username.Padding = new System.Windows.Forms.Padding(2);
-            this.groupBox_Username.Size = new System.Drawing.Size(401, 71);
-            this.groupBox_Username.TabIndex = 0;
-            this.groupBox_Username.TabStop = false;
-            this.groupBox_Username.Text = "Username";
-            // 
-            // tableLayoutPanel_Username
-            // 
-            this.tableLayoutPanel_Username.AccessibleRole = System.Windows.Forms.AccessibleRole.Pane;
-            this.tableLayoutPanel_Username.BackColor = System.Drawing.Color.Transparent;
-            this.tableLayoutPanel_Username.ColumnCount = 2;
-            this.tableLayoutPanel_Username.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 350F));
-            this.tableLayoutPanel_Username.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 50F));
-            this.tableLayoutPanel_Username.Controls.Add(this.textBox_Username, 0, 0);
-            this.tableLayoutPanel_Username.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tableLayoutPanel_Username.Font = new System.Drawing.Font("Segoe UI", 19.8F, System.Drawing.FontStyle.Bold);
-            this.tableLayoutPanel_Username.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(200)))), ((int)(((byte)(210)))), ((int)(((byte)(229)))));
-            this.tableLayoutPanel_Username.Location = new System.Drawing.Point(2, 25);
-            this.tableLayoutPanel_Username.Margin = new System.Windows.Forms.Padding(2);
-            this.tableLayoutPanel_Username.Name = "tableLayoutPanel_Username";
-            this.tableLayoutPanel_Username.Padding = new System.Windows.Forms.Padding(2);
-            this.tableLayoutPanel_Username.RowCount = 1;
-            this.tableLayoutPanel_Username.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tableLayoutPanel_Username.Size = new System.Drawing.Size(397, 44);
-            this.tableLayoutPanel_Username.TabIndex = 0;
-            // 
+
+            //
+            // label_Mail
+            //
+            this.label_Mail.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.label_Mail.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F, System.Drawing.FontStyle.Bold);
+            this.label_Mail.Location = new System.Drawing.Point(0, 46);
+            this.label_Mail.Name = "label_Mail";
+            this.label_Mail.Size = new System.Drawing.Size(394, 24);
+            this.label_Mail.TabIndex = 0;
+            this.label_Mail.Tag = "secondary";
+            this.label_Mail.Text = "Email Address";
+            this.label_Mail.TextAlign = System.Drawing.ContentAlignment.BottomLeft;
+
+            //
+            // textBox_Mail
+            //
+            this.textBox_Mail.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.textBox_Mail.CharacterCasing = System.Windows.Forms.CharacterCasing.Lower;
+            this.textBox_Mail.Cursor = System.Windows.Forms.Cursors.IBeam;
+            this.textBox_Mail.Dock = System.Windows.Forms.DockStyle.Top;
+            this.textBox_Mail.Font = new System.Drawing.Font("Segoe UI", 10.5F);
+            this.textBox_Mail.Location = new System.Drawing.Point(0, 74);
+            this.textBox_Mail.Margin = new System.Windows.Forms.Padding(0, 4, 0, 6);
+            this.textBox_Mail.Name = "textBox_Mail";
+            this.textBox_Mail.Size = new System.Drawing.Size(394, 26);
+            this.textBox_Mail.TabIndex = 1;
+            this.textBox_Mail.TextChanged += new System.EventHandler(this.F_Text_Box_Mail_Text_Changed);
+
+            //
+            // label_Phone
+            //
+            this.label_Phone.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.label_Phone.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F, System.Drawing.FontStyle.Bold);
+            this.label_Phone.Location = new System.Drawing.Point(0, 110);
+            this.label_Phone.Name = "label_Phone";
+            this.label_Phone.Size = new System.Drawing.Size(394, 24);
+            this.label_Phone.TabIndex = 0;
+            this.label_Phone.Tag = "secondary";
+            this.label_Phone.Text = "Phone Number (Optional)";
+            this.label_Phone.TextAlign = System.Drawing.ContentAlignment.BottomLeft;
+
+            //
+            // maskedTextBox_Phone
+            //
+            this.maskedTextBox_Phone.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.maskedTextBox_Phone.Cursor = System.Windows.Forms.Cursors.IBeam;
+            this.maskedTextBox_Phone.Dock = System.Windows.Forms.DockStyle.Top;
+            this.maskedTextBox_Phone.Font = new System.Drawing.Font("Segoe UI", 10.5F);
+            this.maskedTextBox_Phone.Location = new System.Drawing.Point(0, 138);
+            this.maskedTextBox_Phone.Margin = new System.Windows.Forms.Padding(0, 4, 0, 6);
+            this.maskedTextBox_Phone.Mask = "000-000-0000";
+            this.maskedTextBox_Phone.Name = "maskedTextBox_Phone";
+            this.maskedTextBox_Phone.Size = new System.Drawing.Size(394, 26);
+            this.maskedTextBox_Phone.TabIndex = 2;
+            this.maskedTextBox_Phone.TextChanged += new System.EventHandler(this.F_Masked_Text_Box_Phone_Text_Changed);
+
+            //
+            // label_Username
+            //
+            this.label_Username.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.label_Username.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F, System.Drawing.FontStyle.Bold);
+            this.label_Username.Location = new System.Drawing.Point(0, 174);
+            this.label_Username.Name = "label_Username";
+            this.label_Username.Size = new System.Drawing.Size(394, 24);
+            this.label_Username.TabIndex = 0;
+            this.label_Username.Tag = "secondary";
+            this.label_Username.Text = "Username";
+            this.label_Username.TextAlign = System.Drawing.ContentAlignment.BottomLeft;
+
+            //
             // textBox_Username
-            // 
-            this.textBox_Username.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(228)))), ((int)(((byte)(232)))), ((int)(((byte)(242)))));
+            //
+            this.textBox_Username.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBox_Username.CharacterCasing = System.Windows.Forms.CharacterCasing.Lower;
             this.textBox_Username.Cursor = System.Windows.Forms.Cursors.IBeam;
-            this.textBox_Username.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.textBox_Username.Font = new System.Drawing.Font("Segoe UI", 12F);
-            this.textBox_Username.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(12)))), ((int)(((byte)(14)))), ((int)(((byte)(19)))));
-            this.textBox_Username.Location = new System.Drawing.Point(4, 4);
-            this.textBox_Username.Margin = new System.Windows.Forms.Padding(2);
+            this.textBox_Username.Dock = System.Windows.Forms.DockStyle.Top;
+            this.textBox_Username.Font = new System.Drawing.Font("Segoe UI", 10.5F);
+            this.textBox_Username.Location = new System.Drawing.Point(0, 202);
+            this.textBox_Username.Margin = new System.Windows.Forms.Padding(0, 4, 0, 6);
             this.textBox_Username.Name = "textBox_Username";
-            this.textBox_Username.Size = new System.Drawing.Size(346, 34);
+            this.textBox_Username.Size = new System.Drawing.Size(394, 26);
             this.textBox_Username.TabIndex = 3;
             this.textBox_Username.TextChanged += new System.EventHandler(this.F_Text_Box_Username_Text_Changed);
-            // 
-            // groupBox_Password
-            // 
-            this.groupBox_Password.BackColor = System.Drawing.Color.Transparent;
-            this.groupBox_Password.Controls.Add(this.tableLayoutPanel_Password);
-            this.groupBox_Password.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.groupBox_Password.Font = new System.Drawing.Font("Segoe UI Semilight", 10.2F);
-            this.groupBox_Password.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(12)))), ((int)(((byte)(14)))), ((int)(((byte)(19)))));
-            this.groupBox_Password.Location = new System.Drawing.Point(26, 304);
-            this.groupBox_Password.Margin = new System.Windows.Forms.Padding(2);
-            this.groupBox_Password.Name = "groupBox_Password";
-            this.groupBox_Password.Padding = new System.Windows.Forms.Padding(2);
-            this.groupBox_Password.Size = new System.Drawing.Size(401, 71);
-            this.groupBox_Password.TabIndex = 0;
-            this.groupBox_Password.TabStop = false;
-            this.groupBox_Password.Text = "Password";
-            // 
+
+            //
+            // label_Password
+            //
+            this.label_Password.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.label_Password.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F, System.Drawing.FontStyle.Bold);
+            this.label_Password.Location = new System.Drawing.Point(0, 238);
+            this.label_Password.Name = "label_Password";
+            this.label_Password.Size = new System.Drawing.Size(394, 24);
+            this.label_Password.TabIndex = 0;
+            this.label_Password.Tag = "secondary";
+            this.label_Password.Text = "Password";
+            this.label_Password.TextAlign = System.Drawing.ContentAlignment.BottomLeft;
+
+            //
             // tableLayoutPanel_Password
-            // 
-            this.tableLayoutPanel_Password.AccessibleRole = System.Windows.Forms.AccessibleRole.Pane;
+            //
             this.tableLayoutPanel_Password.BackColor = System.Drawing.Color.Transparent;
-            this.tableLayoutPanel_Password.ColumnCount = 3;
-            this.tableLayoutPanel_Password.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 350F));
-            this.tableLayoutPanel_Password.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 25F));
-            this.tableLayoutPanel_Password.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 100F));
-            this.tableLayoutPanel_Password.Controls.Add(this.pictureBox_Eye, 0, 0);
+            this.tableLayoutPanel_Password.ColumnCount = 2;
+            this.tableLayoutPanel_Password.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableLayoutPanel_Password.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 36F));
             this.tableLayoutPanel_Password.Controls.Add(this.textBox_Password, 0, 0);
-            this.tableLayoutPanel_Password.Cursor = System.Windows.Forms.Cursors.IBeam;
+            this.tableLayoutPanel_Password.Controls.Add(this.pictureBox_Eye, 1, 0);
             this.tableLayoutPanel_Password.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tableLayoutPanel_Password.Font = new System.Drawing.Font("Segoe UI", 19.8F, System.Drawing.FontStyle.Bold);
-            this.tableLayoutPanel_Password.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(200)))), ((int)(((byte)(210)))), ((int)(((byte)(229)))));
-            this.tableLayoutPanel_Password.Location = new System.Drawing.Point(2, 25);
-            this.tableLayoutPanel_Password.Margin = new System.Windows.Forms.Padding(2);
+            this.tableLayoutPanel_Password.Location = new System.Drawing.Point(0, 266);
+            this.tableLayoutPanel_Password.Margin = new System.Windows.Forms.Padding(0, 4, 0, 4);
             this.tableLayoutPanel_Password.Name = "tableLayoutPanel_Password";
-            this.tableLayoutPanel_Password.Padding = new System.Windows.Forms.Padding(2);
             this.tableLayoutPanel_Password.RowCount = 1;
             this.tableLayoutPanel_Password.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tableLayoutPanel_Password.Size = new System.Drawing.Size(397, 44);
-            this.tableLayoutPanel_Password.TabIndex = 0;
-            // 
-            // pictureBox_Eye
-            // 
-            this.pictureBox_Eye.AccessibleRole = System.Windows.Forms.AccessibleRole.Graphic;
-            this.pictureBox_Eye.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.pictureBox_Eye.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.pictureBox_Eye.Image = ((System.Drawing.Image)(resources.GetObject("pictureBox_Eye.Image")));
-            this.pictureBox_Eye.Location = new System.Drawing.Point(354, 4);
-            this.pictureBox_Eye.Margin = new System.Windows.Forms.Padding(2);
-            this.pictureBox_Eye.Name = "pictureBox_Eye";
-            this.pictureBox_Eye.Padding = new System.Windows.Forms.Padding(2);
-            this.pictureBox_Eye.Size = new System.Drawing.Size(21, 36);
-            this.pictureBox_Eye.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
-            this.pictureBox_Eye.TabIndex = 2;
-            this.pictureBox_Eye.TabStop = false;
-            this.pictureBox_Eye.Click += new System.EventHandler(this.F_Picture_Box_Eye_Click);
-            // 
+            this.tableLayoutPanel_Password.Size = new System.Drawing.Size(394, 32);
+            this.tableLayoutPanel_Password.TabIndex = 4;
+
+            //
             // textBox_Password
-            // 
-            this.textBox_Password.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(228)))), ((int)(((byte)(232)))), ((int)(((byte)(242)))));
-            this.textBox_Password.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.textBox_Password.Font = new System.Drawing.Font("Segoe UI", 12F);
-            this.textBox_Password.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(12)))), ((int)(((byte)(14)))), ((int)(((byte)(19)))));
-            this.textBox_Password.Location = new System.Drawing.Point(4, 4);
-            this.textBox_Password.Margin = new System.Windows.Forms.Padding(2);
+            //
+            this.textBox_Password.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.textBox_Password.Cursor = System.Windows.Forms.Cursors.IBeam;
+            this.textBox_Password.Dock = System.Windows.Forms.DockStyle.Top;
+            this.textBox_Password.Font = new System.Drawing.Font("Segoe UI", 10.5F);
+            this.textBox_Password.Location = new System.Drawing.Point(0, 0);
+            this.textBox_Password.Margin = new System.Windows.Forms.Padding(0);
             this.textBox_Password.Name = "textBox_Password";
             this.textBox_Password.PasswordChar = '*';
-            this.textBox_Password.Size = new System.Drawing.Size(346, 34);
+            this.textBox_Password.Size = new System.Drawing.Size(358, 26);
             this.textBox_Password.TabIndex = 4;
             this.textBox_Password.TextChanged += new System.EventHandler(this.F_Text_Box_Password_Text_Changed);
-            // 
-            // groupBox_Password_Again
-            // 
-            this.groupBox_Password_Again.BackColor = System.Drawing.Color.Transparent;
-            this.groupBox_Password_Again.Controls.Add(this.tableLayoutPanel_Password_Again);
-            this.groupBox_Password_Again.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.groupBox_Password_Again.Font = new System.Drawing.Font("Segoe UI Semilight", 10.2F);
-            this.groupBox_Password_Again.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(12)))), ((int)(((byte)(14)))), ((int)(((byte)(19)))));
-            this.groupBox_Password_Again.Location = new System.Drawing.Point(26, 379);
-            this.groupBox_Password_Again.Margin = new System.Windows.Forms.Padding(2);
-            this.groupBox_Password_Again.Name = "groupBox_Password_Again";
-            this.groupBox_Password_Again.Padding = new System.Windows.Forms.Padding(2);
-            this.groupBox_Password_Again.Size = new System.Drawing.Size(401, 71);
-            this.groupBox_Password_Again.TabIndex = 0;
-            this.groupBox_Password_Again.TabStop = false;
-            this.groupBox_Password_Again.Text = "Password Again";
-            // 
+
+            //
+            // pictureBox_Eye
+            //
+            this.pictureBox_Eye.AccessibleRole = System.Windows.Forms.AccessibleRole.PushButton;
+            this.pictureBox_Eye.BackColor = System.Drawing.Color.Transparent;
+            this.pictureBox_Eye.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.pictureBox_Eye.Dock = System.Windows.Forms.DockStyle.Top;
+            this.pictureBox_Eye.Location = new System.Drawing.Point(362, 0);
+            this.pictureBox_Eye.Margin = new System.Windows.Forms.Padding(6, 2, 0, 0);
+            this.pictureBox_Eye.Name = "pictureBox_Eye";
+            this.pictureBox_Eye.Padding = new System.Windows.Forms.Padding(3);
+            this.pictureBox_Eye.Size = new System.Drawing.Size(26, 26);
+            this.pictureBox_Eye.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.pictureBox_Eye.TabIndex = 0;
+            this.pictureBox_Eye.TabStop = false;
+            this.pictureBox_Eye.Click += new System.EventHandler(this.F_Picture_Box_Eye_Click);
+
+            //
+            // label_Password_Again
+            //
+            this.label_Password_Again.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.label_Password_Again.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F, System.Drawing.FontStyle.Bold);
+            this.label_Password_Again.Location = new System.Drawing.Point(0, 302);
+            this.label_Password_Again.Name = "label_Password_Again";
+            this.label_Password_Again.Size = new System.Drawing.Size(394, 24);
+            this.label_Password_Again.TabIndex = 0;
+            this.label_Password_Again.Tag = "secondary";
+            this.label_Password_Again.Text = "Confirm Password";
+            this.label_Password_Again.TextAlign = System.Drawing.ContentAlignment.BottomLeft;
+
+            //
             // tableLayoutPanel_Password_Again
-            // 
-            this.tableLayoutPanel_Password_Again.AccessibleRole = System.Windows.Forms.AccessibleRole.Pane;
+            //
             this.tableLayoutPanel_Password_Again.BackColor = System.Drawing.Color.Transparent;
-            this.tableLayoutPanel_Password_Again.ColumnCount = 3;
-            this.tableLayoutPanel_Password_Again.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 350F));
-            this.tableLayoutPanel_Password_Again.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 25F));
-            this.tableLayoutPanel_Password_Again.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 50F));
-            this.tableLayoutPanel_Password_Again.Controls.Add(this.pictureBox_Eye_Again, 0, 0);
+            this.tableLayoutPanel_Password_Again.ColumnCount = 2;
+            this.tableLayoutPanel_Password_Again.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableLayoutPanel_Password_Again.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 36F));
             this.tableLayoutPanel_Password_Again.Controls.Add(this.textBox_Password_Again, 0, 0);
+            this.tableLayoutPanel_Password_Again.Controls.Add(this.pictureBox_Eye_Again, 1, 0);
             this.tableLayoutPanel_Password_Again.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tableLayoutPanel_Password_Again.Font = new System.Drawing.Font("Segoe UI", 19.8F, System.Drawing.FontStyle.Bold);
-            this.tableLayoutPanel_Password_Again.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(200)))), ((int)(((byte)(210)))), ((int)(((byte)(229)))));
-            this.tableLayoutPanel_Password_Again.Location = new System.Drawing.Point(2, 25);
-            this.tableLayoutPanel_Password_Again.Margin = new System.Windows.Forms.Padding(2);
+            this.tableLayoutPanel_Password_Again.Location = new System.Drawing.Point(0, 330);
+            this.tableLayoutPanel_Password_Again.Margin = new System.Windows.Forms.Padding(0, 4, 0, 6);
             this.tableLayoutPanel_Password_Again.Name = "tableLayoutPanel_Password_Again";
-            this.tableLayoutPanel_Password_Again.Padding = new System.Windows.Forms.Padding(2);
             this.tableLayoutPanel_Password_Again.RowCount = 1;
             this.tableLayoutPanel_Password_Again.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tableLayoutPanel_Password_Again.Size = new System.Drawing.Size(397, 44);
-            this.tableLayoutPanel_Password_Again.TabIndex = 0;
-            // 
-            // pictureBox_Eye_Again
-            // 
-            this.pictureBox_Eye_Again.AccessibleRole = System.Windows.Forms.AccessibleRole.Graphic;
-            this.pictureBox_Eye_Again.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.pictureBox_Eye_Again.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.pictureBox_Eye_Again.Image = ((System.Drawing.Image)(resources.GetObject("pictureBox_Eye_Again.Image")));
-            this.pictureBox_Eye_Again.Location = new System.Drawing.Point(354, 4);
-            this.pictureBox_Eye_Again.Margin = new System.Windows.Forms.Padding(2);
-            this.pictureBox_Eye_Again.Name = "pictureBox_Eye_Again";
-            this.pictureBox_Eye_Again.Padding = new System.Windows.Forms.Padding(2);
-            this.pictureBox_Eye_Again.Size = new System.Drawing.Size(21, 36);
-            this.pictureBox_Eye_Again.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
-            this.pictureBox_Eye_Again.TabIndex = 2;
-            this.pictureBox_Eye_Again.TabStop = false;
-            this.pictureBox_Eye_Again.Click += new System.EventHandler(this.F_Picture_Box_Eye_Again_Click);
-            // 
+            this.tableLayoutPanel_Password_Again.Size = new System.Drawing.Size(394, 34);
+            this.tableLayoutPanel_Password_Again.TabIndex = 5;
+
+            //
             // textBox_Password_Again
-            // 
-            this.textBox_Password_Again.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(228)))), ((int)(((byte)(232)))), ((int)(((byte)(242)))));
+            //
+            this.textBox_Password_Again.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBox_Password_Again.Cursor = System.Windows.Forms.Cursors.IBeam;
-            this.textBox_Password_Again.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.textBox_Password_Again.Font = new System.Drawing.Font("Segoe UI", 12F);
-            this.textBox_Password_Again.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(12)))), ((int)(((byte)(14)))), ((int)(((byte)(19)))));
-            this.textBox_Password_Again.Location = new System.Drawing.Point(4, 4);
-            this.textBox_Password_Again.Margin = new System.Windows.Forms.Padding(2);
+            this.textBox_Password_Again.Dock = System.Windows.Forms.DockStyle.Top;
+            this.textBox_Password_Again.Font = new System.Drawing.Font("Segoe UI", 10.5F);
+            this.textBox_Password_Again.Location = new System.Drawing.Point(0, 0);
+            this.textBox_Password_Again.Margin = new System.Windows.Forms.Padding(0);
             this.textBox_Password_Again.Name = "textBox_Password_Again";
             this.textBox_Password_Again.PasswordChar = '*';
-            this.textBox_Password_Again.Size = new System.Drawing.Size(346, 34);
+            this.textBox_Password_Again.Size = new System.Drawing.Size(358, 26);
             this.textBox_Password_Again.TabIndex = 5;
             this.textBox_Password_Again.TextChanged += new System.EventHandler(this.F_Text_Box_Password_Again_Text_Changed);
-            // 
-            // tableLayoutPanel_Create
-            // 
-            this.tableLayoutPanel_Create.AccessibleRole = System.Windows.Forms.AccessibleRole.Pane;
-            this.tableLayoutPanel_Create.BackColor = System.Drawing.Color.Transparent;
-            this.tableLayoutPanel_Create.ColumnCount = 2;
-            this.tableLayoutPanel_Create.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 200F));
-            this.tableLayoutPanel_Create.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 100F));
-            this.tableLayoutPanel_Create.Controls.Add(this.button_Create, 0, 0);
-            this.tableLayoutPanel_Create.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tableLayoutPanel_Create.Font = new System.Drawing.Font("Segoe UI", 19.8F, System.Drawing.FontStyle.Bold);
-            this.tableLayoutPanel_Create.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(200)))), ((int)(((byte)(210)))), ((int)(((byte)(229)))));
-            this.tableLayoutPanel_Create.Location = new System.Drawing.Point(26, 454);
-            this.tableLayoutPanel_Create.Margin = new System.Windows.Forms.Padding(2);
-            this.tableLayoutPanel_Create.Name = "tableLayoutPanel_Create";
-            this.tableLayoutPanel_Create.Padding = new System.Windows.Forms.Padding(2);
-            this.tableLayoutPanel_Create.RowCount = 1;
-            this.tableLayoutPanel_Create.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tableLayoutPanel_Create.Size = new System.Drawing.Size(401, 71);
-            this.tableLayoutPanel_Create.TabIndex = 0;
-            // 
+
+            //
+            // pictureBox_Eye_Again
+            //
+            this.pictureBox_Eye_Again.AccessibleRole = System.Windows.Forms.AccessibleRole.PushButton;
+            this.pictureBox_Eye_Again.BackColor = System.Drawing.Color.Transparent;
+            this.pictureBox_Eye_Again.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.pictureBox_Eye_Again.Dock = System.Windows.Forms.DockStyle.Top;
+            this.pictureBox_Eye_Again.Location = new System.Drawing.Point(362, 0);
+            this.pictureBox_Eye_Again.Margin = new System.Windows.Forms.Padding(6, 2, 0, 0);
+            this.pictureBox_Eye_Again.Name = "pictureBox_Eye_Again";
+            this.pictureBox_Eye_Again.Padding = new System.Windows.Forms.Padding(3);
+            this.pictureBox_Eye_Again.Size = new System.Drawing.Size(26, 26);
+            this.pictureBox_Eye_Again.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.pictureBox_Eye_Again.TabIndex = 0;
+            this.pictureBox_Eye_Again.TabStop = false;
+            this.pictureBox_Eye_Again.Click += new System.EventHandler(this.F_Picture_Box_Eye_Again_Click);
+
+            //
             // button_Create
-            // 
-            this.button_Create.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(47)))), ((int)(((byte)(57)))), ((int)(((byte)(76)))));
+            //
+            this.button_Create.AccessibleRole = System.Windows.Forms.AccessibleRole.PushButton;
             this.button_Create.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.button_Create.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.button_Create.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
-            this.button_Create.Font = new System.Drawing.Font("Segoe UI", 12F);
-            this.button_Create.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(228)))), ((int)(((byte)(232)))), ((int)(((byte)(242)))));
-            this.button_Create.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.button_Create.Location = new System.Drawing.Point(4, 4);
-            this.button_Create.Margin = new System.Windows.Forms.Padding(2);
+            this.button_Create.Dock = System.Windows.Forms.DockStyle.Top;
+            this.button_Create.Font = new System.Drawing.Font("Segoe UI Semibold", 10F, System.Drawing.FontStyle.Bold);
+            this.button_Create.Height = 42;
+            this.button_Create.Location = new System.Drawing.Point(0, 380);
+            this.button_Create.Margin = new System.Windows.Forms.Padding(0, 12, 0, 0);
             this.button_Create.Name = "button_Create";
-            this.button_Create.Padding = new System.Windows.Forms.Padding(2);
-            this.button_Create.Size = new System.Drawing.Size(196, 63);
+            this.button_Create.Size = new System.Drawing.Size(394, 42);
             this.button_Create.TabIndex = 6;
+            this.button_Create.Tag = "primary";
             this.button_Create.Text = "Create Account";
             this.button_Create.UseVisualStyleBackColor = false;
             this.button_Create.Click += new System.EventHandler(this.F_Button_Create_Click);
-            // 
-            // Account
-            // 
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
-            this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(12)))), ((int)(((byte)(14)))), ((int)(((byte)(19)))));
-            this.ClientSize = new System.Drawing.Size(1262, 783);
+
+            //
+            // C_Account
+            //
+            this.AcceptButton = this.button_Create;
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
+            this.ClientSize = new System.Drawing.Size(1060, 720);
             this.Controls.Add(this.tableLayoutPanel_Window);
-            this.Font = new System.Drawing.Font("Segoe UI", 19.8F, System.Drawing.FontStyle.Bold);
-            this.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(200)))), ((int)(((byte)(210)))), ((int)(((byte)(229)))));
-            this.MinimumSize = new System.Drawing.Size(1275, 825);
+            this.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.MinimumSize = new System.Drawing.Size(940, 660);
             this.Name = "C_Account";
-            this.Padding = new System.Windows.Forms.Padding(2);
-            this.Text = "CV Analyser Create Account";
+            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
+            this.Text = "CV Analyser — Create Account";
+
             this.tableLayoutPanel_Window.ResumeLayout(false);
-            this.groupBox_Panel.ResumeLayout(false);
+            this.panel_Hero.ResumeLayout(false);
+            this.panel_Hero.PerformLayout();
+            this.card_Panel.ResumeLayout(false);
             this.tableLayoutPanel_Panel.ResumeLayout(false);
-            this.groupBox_Phone.ResumeLayout(false);
-            this.tableLayoutPanel_Phone.ResumeLayout(false);
-            this.tableLayoutPanel_Phone.PerformLayout();
-            this.groupBox_Mail.ResumeLayout(false);
-            this.tableLayoutPanel_Mail.ResumeLayout(false);
-            this.tableLayoutPanel_Mail.PerformLayout();
+            this.tableLayoutPanel_Panel.PerformLayout();
             this.tableLayoutPanel_Top.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox_Back)).EndInit();
-            this.groupBox_Username.ResumeLayout(false);
-            this.tableLayoutPanel_Username.ResumeLayout(false);
-            this.tableLayoutPanel_Username.PerformLayout();
-            this.groupBox_Password.ResumeLayout(false);
             this.tableLayoutPanel_Password.ResumeLayout(false);
             this.tableLayoutPanel_Password.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox_Eye)).EndInit();
-            this.groupBox_Password_Again.ResumeLayout(false);
             this.tableLayoutPanel_Password_Again.ResumeLayout(false);
             this.tableLayoutPanel_Password_Again.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox_Eye_Again)).EndInit();
-            this.tableLayoutPanel_Create.ResumeLayout(false);
             this.ResumeLayout(false);
-
         }
 
         #endregion
 
         private TableLayoutPanel tableLayoutPanel_Window;
+        private Panel panel_Hero;
+        private C_Badge_Pill badge_Brand;
+        private Label label_Welcome;
+        private Label label_Tagline;
+        private C_Modern_Card card_Panel;
         private TableLayoutPanel tableLayoutPanel_Panel;
         private TableLayoutPanel tableLayoutPanel_Top;
-        private TableLayoutPanel tableLayoutPanel_Mail;
-        private TableLayoutPanel tableLayoutPanel_Phone;
-        private TableLayoutPanel tableLayoutPanel_Username;
-        private TableLayoutPanel tableLayoutPanel_Password;
-        private TableLayoutPanel tableLayoutPanel_Password_Again;
-        private TableLayoutPanel tableLayoutPanel_Create;
-        private GroupBox groupBox_Panel;
-        private GroupBox groupBox_Mail;
-        private GroupBox groupBox_Phone;
-        private GroupBox groupBox_Username;
-        private GroupBox groupBox_Password;
-        private GroupBox groupBox_Password_Again;
-        private TextBox textBox_Mail;
-        private TextBox textBox_Username;
-        private TextBox textBox_Password;
-        private TextBox textBox_Password_Again;
-        private MaskedTextBox maskedTextBox_Phone;
         private PictureBox pictureBox_Back;
-        private PictureBox pictureBox_Eye;
-        private PictureBox pictureBox_Eye_Again;
-        private Label label_Welcome;
         private Label label_Header;
+        private Label label_Mail;
+        private TextBox textBox_Mail;
+        private Label label_Phone;
+        private MaskedTextBox maskedTextBox_Phone;
+        private Label label_Username;
+        private TextBox textBox_Username;
+        private Label label_Password;
+        private TableLayoutPanel tableLayoutPanel_Password;
+        private TextBox textBox_Password;
+        private PictureBox pictureBox_Eye;
+        private Label label_Password_Again;
+        private TableLayoutPanel tableLayoutPanel_Password_Again;
+        private TextBox textBox_Password_Again;
+        private PictureBox pictureBox_Eye_Again;
         private Button button_Create;
     }
 }

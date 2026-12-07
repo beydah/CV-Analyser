@@ -4,20 +4,24 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using CV_Analyser.Backend.AI;
+using CV_Analyser.Backend.Core;
 using iTextSharp.text.pdf;
 using PdfTextExtractor = iTextSharp.text.pdf.parser.PdfTextExtractor;
 
 namespace CV_Analyser.Backend.Resume
 {
-    internal sealed class C_Analysis_Batch
+    public sealed class C_Analysis_Batch
     {
         public readonly List<string> MissingCriteria = new List<string>();
         public readonly List<string> UnreadableFiles = new List<string>();
         public readonly List<string> FilesWithoutText = new List<string>();
+        public readonly List<string> OcrExtractedFiles = new List<string>();
         public bool HasCriteria { get; set; }
+        public bool OcrFallbackWasEnabled { get; set; }
     }
 
-    internal static class C_Resume
+    public static class C_Resume
     {
         private static readonly Regex Token = new Regex(
             @"\.?[\p{L}\p{M}\p{N}]+(?:\.[\p{L}\p{M}\p{N}]+)*(?:\+\+|#)?",
@@ -92,48 +96,137 @@ namespace CV_Analyser.Backend.Resume
             }
         }
 
+        private static string UnwrapSanitizedBoundaryTags(string sanitized)
+        {
+            if (string.IsNullOrEmpty(sanitized))
+            {
+                return string.Empty;
+            }
+
+            string[] lines = sanitized.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            if (lines.Length >= 2
+                && lines[0].StartsWith("<untrusted_resume_", StringComparison.Ordinal)
+                && lines[lines.Length - 1].StartsWith("</untrusted_resume_", StringComparison.Ordinal))
+            {
+                return string.Join("\n", lines.Skip(1).Take(lines.Length - 2));
+            }
+
+            return sanitized;
+        }
+
         public static C_Analysis_Batch F_Get_Result(string folderPath, List<string> resumeNames,
             IEnumerable<string> criteria)
         {
+            bool allowOcrFallback = C_App_Settings.Load().EnableImagePdfOcrFallback;
+            return F_Get_Result(folderPath, resumeNames, criteria, allowOcrFallback, null);
+        }
+
+        public static C_Analysis_Batch F_Get_Result(string folderPath, List<string> resumeNames,
+            IEnumerable<string> criteria, bool allowOcrFallback,
+            C_Gemini_Client geminiClient = null)
+        {
             var unique = UniqueCriteria(criteria);
-            var batch = new C_Analysis_Batch { HasCriteria = unique.Count > 0 };
+            var batch = new C_Analysis_Batch
+            {
+                HasCriteria = unique.Count > 0,
+                OcrFallbackWasEnabled = allowOcrFallback
+            };
             if (!batch.HasCriteria) return batch;
 
             var records = new List<C_Resume_Model>();
             var found = new HashSet<string>(StringComparer.Ordinal);
-            foreach (string name in resumeNames.Where(name =>
-                name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)))
+            C_Gemini_Client ownedClient = null;
+            try
             {
-                bool hasText;
-                List<string> matches;
-                try
+                C_Gemini_Client activeClient = geminiClient;
+                if (allowOcrFallback && activeClient == null)
                 {
-                    matches = FindMatches(ExtractPdfBlocks(Path.Combine(folderPath, name)), unique.Keys, out hasText);
-                }
-                catch (Exception error)
-                {
-                    if (!(error is IOException || error is UnauthorizedAccessException || error is ArgumentException
-                        || error is InvalidOperationException || error is iTextSharp.text.DocumentException))
-                        throw;
-
-                    batch.UnreadableFiles.Add(name);
-                    continue;
+                    ownedClient = new C_Gemini_Client();
+                    activeClient = ownedClient;
                 }
 
-                if (!hasText)
-                {
-                    batch.FilesWithoutText.Add(name);
-                    continue;
-                }
+                int maxOcrBytes = allowOcrFallback ? C_App_Settings.Load().MaxOcrPdfBytes : 0;
 
-                found.UnionWith(matches);
-                records.Add(new C_Resume_Model
+                foreach (string name in (resumeNames ?? new List<string>()).Where(name =>
+                    name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)))
                 {
-                    Name = name,
-                    Score = Percentage(matches.Count, unique.Count),
-                    Keywords = string.Join("\n", matches.Select(match => unique[match])),
-                });
+                    string fullPath = Path.Combine(folderPath, name);
+                    bool hasText;
+                    List<string> matches;
+                    try
+                    {
+                        matches = FindMatches(ExtractPdfBlocks(fullPath), unique.Keys, out hasText);
+                    }
+                    catch (Exception error)
+                    {
+                        if (!(error is IOException || error is UnauthorizedAccessException || error is ArgumentException
+                            || error is InvalidOperationException || error is iTextSharp.text.DocumentException))
+                            throw;
+
+                        batch.UnreadableFiles.Add(name);
+                        continue;
+                    }
+
+                    if (!hasText)
+                    {
+                        if (!allowOcrFallback || activeClient == null || !activeClient.HasApiKey)
+                        {
+                            batch.FilesWithoutText.Add(name);
+                            continue;
+                        }
+
+                        try
+                        {
+                            byte[] pdfBytes = File.ReadAllBytes(fullPath);
+                            if (pdfBytes.Length == 0 || pdfBytes.Length > maxOcrBytes)
+                            {
+                                batch.FilesWithoutText.Add(name);
+                                continue;
+                            }
+
+                            string ocrText = activeClient.ExtractPdfTextViaOcr(pdfBytes);
+                            if (string.IsNullOrWhiteSpace(ocrText))
+                            {
+                                batch.FilesWithoutText.Add(name);
+                                continue;
+                            }
+
+                            string sanitized = C_Prompt_Guard.SanitizeResumeText(ocrText);
+                            string cleanedBody = UnwrapSanitizedBoundaryTags(sanitized);
+                            matches = FindMatches(new[] { cleanedBody }, unique.Keys, out hasText);
+                            if (!hasText)
+                            {
+                                batch.FilesWithoutText.Add(name);
+                                continue;
+                            }
+
+                            batch.OcrExtractedFiles.Add(name);
+                        }
+                        catch (Exception ocrError)
+                        {
+                            CV_Analyser.Backend.Core.C_App.F_Log_Error("C_Resume.F_Get_Result.Ocr", ocrError);
+                            batch.FilesWithoutText.Add(name);
+                            continue;
+                        }
+                    }
+
+                    found.UnionWith(matches);
+                    records.Add(new C_Resume_Model
+                    {
+                        Name = name,
+                        Score = Percentage(matches.Count, unique.Count),
+                        Keywords = string.Join("\n", matches.Select(match => unique[match])),
+                    });
+                }
             }
+            finally
+            {
+                if (ownedClient != null)
+                {
+                    ownedClient.Dispose();
+                }
+            }
+
             C_Query_Resume.F_Replace_Resumes(records);
             batch.MissingCriteria.AddRange(unique.Keys.Where(key => !found.Contains(key)).Select(key => unique[key]));
             return batch;

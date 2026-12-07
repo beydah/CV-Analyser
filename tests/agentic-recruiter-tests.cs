@@ -52,20 +52,10 @@ namespace CV_Analyser.Tests
                 });
 
                 string nextText = _responses.Count > 0 ? _responses.Dequeue() : "{}";
-                var geminiEnvelope = new JObject();
-                geminiEnvelope["candidates"] = new JArray
-                {
-                    new JObject
-                    {
-                        ["content"] = new JObject
-                        {
-                            ["parts"] = new JArray
-                            {
-                                new JObject { ["text"] = nextText }
-                            }
-                        }
-                    }
-                };
+                var partObj = new JObject(new JProperty("text", nextText));
+                var contentObj = new JObject(new JProperty("parts", new JArray(partObj)));
+                var candidateObj = new JObject(new JProperty("content", contentObj));
+                var geminiEnvelope = new JObject(new JProperty("candidates", new JArray(candidateObj)));
 
                 return new HttpResponseMessage(HttpStatusCode.OK)
                 {

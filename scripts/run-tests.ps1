@@ -88,7 +88,7 @@ if (-not $testSources -or $testSources.Count -eq 0) {
 
 $itextDll = Join-Path $releaseDir 'itextsharp.dll'
 if (-not (Test-Path $itextDll)) {
-    $itextDll = Join-Path $repoRoot 'packages\iTextSharp.5.5.13.3\lib\itextsharp.dll'
+    $itextDll = Join-Path $repoRoot 'packages\iTextSharp.5.5.13.7\lib\net461\itextsharp.dll'
 }
 
 $newtonsoftDll = Join-Path $releaseDir 'Newtonsoft.Json.dll'
@@ -96,9 +96,9 @@ if (-not (Test-Path $newtonsoftDll)) {
     $newtonsoftDll = Join-Path $repoRoot 'packages\Newtonsoft.Json.13.0.4\lib\net45\Newtonsoft.Json.dll'
 }
 
-$bouncyDll = Join-Path $releaseDir 'BouncyCastle.Crypto.dll'
+$bouncyDll = Join-Path $releaseDir 'BouncyCastle.Cryptography.dll'
 if (-not (Test-Path $bouncyDll)) {
-    $bouncyDll = Join-Path $repoRoot 'packages\BouncyCastle.1.8.9\lib\BouncyCastle.Crypto.dll'
+    $bouncyDll = Join-Path $repoRoot 'packages\BouncyCastle.Cryptography.2.7.0\lib\net461\BouncyCastle.Cryptography.dll'
 }
 
 $cscArgs = @(
@@ -128,6 +128,11 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "Staging runtime assemblies to: $testOutDir"
 Get-ChildItem -Path $releaseDir -Filter '*.dll' | ForEach-Object {
     Copy-Item -Path $_.FullName -Destination (Join-Path $testOutDir $_.Name) -Force
+}
+foreach ($depDll in @($itextDll, $newtonsoftDll, $bouncyDll)) {
+    if (Test-Path $depDll) {
+        Copy-Item -Path $depDll -Destination (Join-Path $testOutDir (Split-Path -Leaf $depDll)) -Force
+    }
 }
 Copy-Item -Path $releaseExe -Destination (Join-Path $testOutDir 'CV_Analyser.exe') -Force
 

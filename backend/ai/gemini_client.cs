@@ -12,6 +12,7 @@ using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using CV_Analyser.Backend.Core;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 #endregion
@@ -31,7 +32,8 @@ namespace CV_Analyser.Backend.AI
         #endregion
 
         #region FIELDS
-        private readonly string _apiKey;
+        private readonly bool _explicitApiKeyProvided;
+        private readonly string _explicitApiKey;
         private readonly string _model;
         private readonly HttpClient _httpClient;
         private readonly bool _ownsHttpClient;
@@ -67,7 +69,8 @@ namespace CV_Analyser.Backend.AI
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
 
-            _apiKey = apiKey != null ? apiKey.Trim() : (Environment.GetEnvironmentVariable("GEMINI_API_KEY") ?? string.Empty).Trim();
+            _explicitApiKeyProvided = apiKey != null;
+            _explicitApiKey = _explicitApiKeyProvided ? apiKey.Trim() : string.Empty;
             string requestedModel = !string.IsNullOrWhiteSpace(model)
                 ? model
                 : Environment.GetEnvironmentVariable("GEMINI_MODEL");
@@ -91,7 +94,7 @@ namespace CV_Analyser.Backend.AI
 
         #region PROPERTIES
         public string Model { get { return _model; } }
-        public bool HasApiKey { get { return !string.IsNullOrWhiteSpace(_apiKey); } }
+        public bool HasApiKey { get { return !string.IsNullOrWhiteSpace(ResolveEffectiveApiKey()); } }
         #endregion
 
         #region PUBLIC METHODS
@@ -140,7 +143,8 @@ namespace CV_Analyser.Backend.AI
                 throw new ObjectDisposedException("C_Gemini_Client");
             }
 
-            if (!HasApiKey)
+            string effectiveApiKey = ResolveEffectiveApiKey();
+            if (string.IsNullOrWhiteSpace(effectiveApiKey))
             {
                 throw new InvalidOperationException("GEMINI_API_KEY is not configured.");
             }
@@ -155,7 +159,7 @@ namespace CV_Analyser.Backend.AI
 
             using (var request = new HttpRequestMessage(HttpMethod.Post, endpoint))
             {
-                request.Headers.Add("x-goog-api-key", _apiKey);
+                request.Headers.Add("x-goog-api-key", effectiveApiKey);
                 request.Content = new StringContent(payload.ToString(Formatting.None), Encoding.UTF8, "application/json");
 
                 using (HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false))
@@ -174,7 +178,7 @@ namespace CV_Analyser.Backend.AI
                                 ExtractErrorSummary(responseBody)));
                     }
 
-                    return ExtractCandidateText(responseBody);
+                    return ExtractCandidateText(responseBody, true);
                 }
             }
         }
@@ -185,6 +189,79 @@ namespace CV_Analyser.Backend.AI
         public string GenerateJson(string systemInstruction, string userPrompt, JObject responseSchema = null)
         {
             return Task.Run(() => GenerateJsonAsync(systemInstruction, userPrompt, responseSchema, CancellationToken.None))
+                .GetAwaiter()
+                .GetResult();
+        }
+
+        /// <summary>
+        /// Extracts readable text from an image-only or scanned PDF using Gemini multimodal inline_data OCR.
+        /// </summary>
+        public async Task<string> ExtractPdfTextViaOcrAsync(
+            byte[] pdfBytes,
+            CancellationToken cancellationToken = default(CancellationToken))
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException("C_Gemini_Client");
+            }
+
+            string effectiveApiKey = ResolveEffectiveApiKey();
+            if (string.IsNullOrWhiteSpace(effectiveApiKey))
+            {
+                throw new InvalidOperationException("GEMINI_API_KEY is not configured.");
+            }
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                throw new ArgumentException("PDF bytes cannot be empty.", "pdfBytes");
+            }
+
+            int maxOcrBytes = C_App_Settings.Load().MaxOcrPdfBytes;
+            if (pdfBytes.Length > maxOcrBytes)
+            {
+                throw new InvalidOperationException(
+                    string.Format(
+                        CultureInfo.InvariantCulture,
+                        "PDF size ({0} bytes) exceeds MaxOcrPdfBytes limit ({1} bytes).",
+                        pdfBytes.Length,
+                        maxOcrBytes));
+            }
+
+            string endpoint = string.Format(CultureInfo.InvariantCulture, BaseEndpointFormat, _model);
+            JObject payload = BuildOcrRequestPayload(pdfBytes);
+
+            using (var request = new HttpRequestMessage(HttpMethod.Post, endpoint))
+            {
+                request.Headers.Add("x-goog-api-key", effectiveApiKey);
+                request.Content = new StringContent(payload.ToString(Formatting.None), Encoding.UTF8, "application/json");
+
+                using (HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false))
+                {
+                    string responseBody = response.Content != null
+                        ? await response.Content.ReadAsStringAsync().ConfigureAwait(false)
+                        : string.Empty;
+
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        throw new HttpRequestException(
+                            string.Format(
+                                CultureInfo.InvariantCulture,
+                                "Gemini OCR request failed with HTTP {0} ({1}).",
+                                (int)response.StatusCode,
+                                ExtractErrorSummary(responseBody)));
+                    }
+
+                    return ExtractCandidateText(responseBody, false);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Synchronous convenience wrapper for PDF OCR extraction safe for UI callers.
+        /// </summary>
+        public string ExtractPdfTextViaOcr(byte[] pdfBytes)
+        {
+            return Task.Run(() => ExtractPdfTextViaOcrAsync(pdfBytes, CancellationToken.None))
                 .GetAwaiter()
                 .GetResult();
         }
@@ -203,6 +280,22 @@ namespace CV_Analyser.Backend.AI
         #endregion
 
         #region HELPERS
+        private string ResolveEffectiveApiKey()
+        {
+            if (_explicitApiKeyProvided)
+            {
+                return _explicitApiKey;
+            }
+
+            string envKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+            if (!string.IsNullOrWhiteSpace(envKey))
+            {
+                return envKey.Trim();
+            }
+
+            return (C_App_Settings.SessionGeminiApiKey ?? string.Empty).Trim();
+        }
+
         private static bool IsLegacyModel(string model)
         {
             return model.StartsWith("gemini-1.0", StringComparison.OrdinalIgnoreCase)
@@ -258,7 +351,36 @@ namespace CV_Analyser.Backend.AI
             return payload;
         }
 
-        private static string ExtractCandidateText(string responseBody)
+        private static JObject BuildOcrRequestPayload(byte[] pdfBytes)
+        {
+            var textPart = new JObject(
+                new JProperty("text", "Extract all readable text from this PDF resume verbatim, preserving reading order and line breaks. Return only the extracted text, or an empty string if there is no readable text."));
+
+            var inlineDataPart = new JObject(
+                new JProperty("inline_data", new JObject(
+                    new JProperty("mime_type", "application/pdf"),
+                    new JProperty("data", Convert.ToBase64String(pdfBytes)))));
+
+            var userContent = new JObject(
+                new JProperty("role", "user"),
+                new JProperty("parts", new JArray(textPart, inlineDataPart)));
+
+            var generationConfig = new JObject(
+                new JProperty("responseMimeType", "text/plain"),
+                new JProperty("temperature", 0.1));
+
+            var payload = new JObject(
+                new JProperty("contents", new JArray(userContent)),
+                new JProperty("generationConfig", generationConfig));
+
+            payload["systemInstruction"] = new JObject(
+                new JProperty("parts", new JArray(
+                    new JObject(new JProperty("text", "You are an accurate OCR transcription engine. Transcribe only text visibly present in the attached PDF without commentary.")))));
+
+            return payload;
+        }
+
+        private static string ExtractCandidateText(string responseBody, bool requireNonEmpty)
         {
             if (string.IsNullOrWhiteSpace(responseBody))
             {
@@ -269,6 +391,10 @@ namespace CV_Analyser.Backend.AI
             JToken parts = root.SelectToken("candidates[0].content.parts");
             if (parts == null || !parts.HasValues)
             {
+                if (!requireNonEmpty)
+                {
+                    return string.Empty;
+                }
                 throw new InvalidOperationException("Gemini API response did not contain candidate content parts.");
             }
 
@@ -286,6 +412,10 @@ namespace CV_Analyser.Backend.AI
             string raw = StripMarkdownCodeFences(sb.ToString().Trim());
             if (string.IsNullOrWhiteSpace(raw))
             {
+                if (!requireNonEmpty)
+                {
+                    return string.Empty;
+                }
                 throw new InvalidOperationException("Gemini API candidate text was empty.");
             }
 

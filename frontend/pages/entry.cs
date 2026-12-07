@@ -7,14 +7,7 @@
 #region LIBRARIES
 using CV_Analyser.Frontend.Atoms;
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
 using System.Drawing;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 #endregion
 
@@ -33,18 +26,26 @@ namespace CV_Analyser.Frontend.Pages
         public C_Entry()
         {
             InitializeComponent();
+            ApplyThemeAndIcons();
+        }
+
+        private void ApplyThemeAndIcons()
+        {
+            C_Theme.ApplyFormTheme(this);
+            badge_Brand.SetBadge("RECRUITING WORKSPACE", "accent");
+            C_Ui_Helper.F_Apply_Eye_Icon(pictureBox_Eye, Eye_Active);
         }
 
         // Highlights username field on text change
         private void F_Text_Box_Username_Mail_Phone_Text_Changed(object p_sender, EventArgs p_e)
         {
-            textBox_Username_Mail_Phone.BackColor = Color.White;
+            textBox_Username_Mail_Phone.BackColor = C_Theme.InputBg;
         }
 
         // Highlights password field on text change
         private void F_Text_Box_Password_Text_Changed(object p_sender, EventArgs p_e)
         {
-            textBox_Password.BackColor = Color.White;
+            textBox_Password.BackColor = C_Theme.InputBg;
         }
 
         // Toggles password visibility using shared atom helper
@@ -57,18 +58,23 @@ namespace CV_Analyser.Frontend.Pages
         private bool F_Textbox_Is_Null()
         {
             string warning_message = "";
-            if (textBox_Username_Mail_Phone.Text == "" || textBox_Password.Text == "")
+            if (string.IsNullOrEmpty(textBox_Username_Mail_Phone.Text) || string.IsNullOrEmpty(textBox_Password.Text))
             {
-                if (textBox_Username_Mail_Phone.Text == "" || textBox_Username_Mail_Phone.Text == null)
+                if (string.IsNullOrEmpty(textBox_Username_Mail_Phone.Text))
                 {
                     warning_message += "Username / Mail / Phone cannot be left empty\n";
+                    textBox_Username_Mail_Phone.BackColor = C_Theme.InputErrorBg;
                 }
-                if (textBox_Password.Text == "" || textBox_Password.Text == null)
+                if (string.IsNullOrEmpty(textBox_Password.Text))
                 {
                     warning_message += "Password cannot be left empty\n";
+                    textBox_Password.BackColor = C_Theme.InputErrorBg;
                 }
-                MessageBox.Show
-                        (warning_message, "Warning", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(
+                    warning_message,
+                    "Warning",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
                 return true;
             }
             return false;
@@ -79,7 +85,9 @@ namespace CV_Analyser.Frontend.Pages
         {
             if (!F_Textbox_Is_Null())
             {
-                int auth_result = Backend.Auth.C_Query_Account.F_Select_Find_Account_Basic(textBox_Username_Mail_Phone.Text, textBox_Password.Text);
+                int auth_result = Backend.Auth.C_Query_Account.F_Select_Find_Account_Basic(
+                    textBox_Username_Mail_Phone.Text,
+                    textBox_Password.Text);
                 if (auth_result > 0)
                 {
                     C_Analyser analyser = new C_Analyser();
@@ -96,15 +104,18 @@ namespace CV_Analyser.Frontend.Pages
                         "Account Locked",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning);
-                    textBox_Username_Mail_Phone.BackColor = Color.MistyRose;
-                    textBox_Password.BackColor = Color.MistyRose;
+                    textBox_Username_Mail_Phone.BackColor = C_Theme.InputErrorBg;
+                    textBox_Password.BackColor = C_Theme.InputErrorBg;
                 }
                 else
                 {
-                    MessageBox.Show
-                        ("Username or Password is wrong", "Warning", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    textBox_Username_Mail_Phone.BackColor = Color.MistyRose;
-                    textBox_Password.BackColor = Color.MistyRose;
+                    MessageBox.Show(
+                        "Username or Password is wrong",
+                        "Warning",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                    textBox_Username_Mail_Phone.BackColor = C_Theme.InputErrorBg;
+                    textBox_Password.BackColor = C_Theme.InputErrorBg;
                 }
             }
         }

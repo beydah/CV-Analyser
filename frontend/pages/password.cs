@@ -9,7 +9,6 @@ using CV_Analyser.Backend.Auth;
 using CV_Analyser.Backend.Core;
 using CV_Analyser.Frontend.Atoms;
 using System;
-using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 #endregion
@@ -33,16 +32,44 @@ namespace CV_Analyser.Frontend.Pages
         public C_Password()
         {
             InitializeComponent();
+            ApplyThemeAndIcons();
             this.button_Change.Click += new System.EventHandler(this.F_Button_Change_Click);
+        }
+
+        private void ApplyThemeAndIcons()
+        {
+            C_Theme.ApplyFormTheme(this);
+            badge_Brand.SetBadge("ACCOUNT RECOVERY", "accent");
+            C_Ui_Helper.F_Set_Vector_Icon(pictureBox_Back, VectorIconKind.Back, 20, C_Theme.TextSecondary);
+            C_Ui_Helper.F_Apply_Eye_Icon(pictureBox_Eye, Eye1_Active);
+            C_Ui_Helper.F_Apply_Eye_Icon(pictureBox_Eye_Again, Eye2_Active);
+        }
+
+        private void SetVerificationSectionsVisible(bool showCodeSection, bool showPasswordSections)
+        {
+            panel_Verification_Code.Visible = showCodeSection;
+            panel_Password.Visible = showPasswordSections;
+            panel_Password_Again.Visible = showPasswordSections;
+            tableLayoutPanel_Change.Visible = showPasswordSections;
+
+            if (showPasswordSections)
+            {
+                this.AcceptButton = this.button_Change;
+            }
+            else if (showCodeSection)
+            {
+                this.AcceptButton = this.button_Verification_Code;
+            }
+            else
+            {
+                this.AcceptButton = this.button_Send_Code;
+            }
         }
 
         // Hides verification and password sections on initial load
         private void F_Password_Load(object p_sender, EventArgs p_e)
         {
-            groupBox_Verification_Code.Visible = false;
-            groupBox_Password.Visible = false;
-            groupBox_Password_Again.Visible = false;
-            tableLayoutPanel_Change.Visible = false;
+            SetVerificationSectionsVisible(false, false);
         }
 
         // Navigates back to login form
@@ -60,18 +87,15 @@ namespace CV_Analyser.Frontend.Pages
             Is_Code_Verified = false;
             Verified_Email = null;
             Pending_Email = null;
-            groupBox_Verification_Code.Visible = false;
-            groupBox_Password.Visible = false;
-            groupBox_Password_Again.Visible = false;
-            tableLayoutPanel_Change.Visible = false;
+            SetVerificationSectionsVisible(false, false);
 
             if (!C_Check.F_Is_Valid_Email(textBox_Mail_Phone.Text))
             {
-                textBox_Mail_Phone.BackColor = Color.MistyRose;
+                textBox_Mail_Phone.BackColor = C_Theme.InputErrorBg;
             }
             else
             {
-                textBox_Mail_Phone.BackColor = Color.Honeydew;
+                textBox_Mail_Phone.BackColor = C_Theme.InputValidBg;
             }
         }
 
@@ -80,9 +104,11 @@ namespace CV_Analyser.Frontend.Pages
         {
             if (!C_Check.F_Is_Valid_Email(textBox_Mail_Phone.Text))
             {
-                MessageBox.Show
-                        ("Please enter a valid registered email address.", "Warning",
-                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(
+                    "Please enter a valid registered email address.",
+                    "Warning",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
                 return true;
             }
             return false;
@@ -102,14 +128,13 @@ namespace CV_Analyser.Frontend.Pages
                 Pending_Email = null;
                 Verified_Email = null;
                 Is_Code_Verified = false;
-                groupBox_Verification_Code.Visible = false;
-                groupBox_Password.Visible = false;
-                groupBox_Password_Again.Visible = false;
-                tableLayoutPanel_Change.Visible = false;
+                SetVerificationSectionsVisible(false, false);
 
-                MessageBox.Show
-                    ("No account found for this email address.", "Error",
-                     MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(
+                    "No account found for this email address.",
+                    "Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
                 return;
             }
 
@@ -120,10 +145,7 @@ namespace CV_Analyser.Frontend.Pages
                 Verified_Email = null;
                 Is_Code_Verified = false;
                 maskedTextBox_Code.Text = string.Empty;
-                groupBox_Password.Visible = false;
-                groupBox_Password_Again.Visible = false;
-                tableLayoutPanel_Change.Visible = false;
-                groupBox_Verification_Code.Visible = true;
+                SetVerificationSectionsVisible(true, false);
 
                 MessageBox.Show(
                     "A 6-digit recovery code has been sent. Please check your email or local recovery outbox.",
@@ -170,9 +192,7 @@ namespace CV_Analyser.Frontend.Pages
             {
                 Is_Code_Verified = false;
                 Verified_Email = null;
-                groupBox_Password.Visible = false;
-                groupBox_Password_Again.Visible = false;
-                tableLayoutPanel_Change.Visible = false;
+                SetVerificationSectionsVisible(true, false);
 
                 MessageBox.Show(
                     "Invalid, expired, or exhausted verification code. Please request a new code.",
@@ -184,9 +204,7 @@ namespace CV_Analyser.Frontend.Pages
 
             Is_Code_Verified = true;
             Verified_Email = Pending_Email;
-            groupBox_Password.Visible = true;
-            groupBox_Password_Again.Visible = true;
-            tableLayoutPanel_Change.Visible = true;
+            SetVerificationSectionsVisible(true, true);
         }
 
         // Saves the new PBKDF2-SHA256 hashed password after verified code confirmation

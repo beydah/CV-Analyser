@@ -14,6 +14,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using CV_Analyser.Backend.Core;
 using CV_Analyser.Backend.Resume;
 using iTextSharp.text.pdf;
 using iTextSharp.text.pdf.parser;
@@ -67,6 +68,8 @@ namespace CV_Analyser.Backend.AI
         public string ModelUsed { get; set; }
         public string EvaluationMode { get; set; } // Gemini (...) or Offline Fallback
         public bool UsedOfflineFallback { get; set; }
+        public bool UsedOcrFallback { get; set; }
+        public bool IsImageOnlyPdfSkipped { get; set; }
         public DateTime EvaluatedAtUtc { get; set; }
         public JobRubric Rubric { get; set; }
         public List<EvidenceItem> Evidence { get; set; }
@@ -155,12 +158,13 @@ namespace CV_Analyser.Backend.AI
             string safeJobDesc = (jobDescription ?? string.Empty).Trim();
             string safeRawResume = rawResumeText ?? string.Empty;
 
+            bool imageOnlySkipped = string.IsNullOrWhiteSpace(safeRawResume);
             bool onlineAvailable = _geminiClient.HasApiKey;
             bool usedFallback = !onlineAvailable;
 
             // Stage 1: Build weighted JobRubric
             JobRubric rubric = null;
-            if (onlineAvailable)
+            if (onlineAvailable && !imageOnlySkipped)
             {
                 rubric = await TryBuildRubricOnlineAsync(safeJobDesc, normalizedKeywords, cancellationToken).ConfigureAwait(false);
                 if (rubric == null || rubric.Criteria.Count == 0)
@@ -178,7 +182,7 @@ namespace CV_Analyser.Backend.AI
             string sanitizedResume = C_Prompt_Guard.SanitizeResumeText(safeRawResume, out detectedSignals);
 
             List<EvidenceItem> evidence = null;
-            if (onlineAvailable && !usedFallback)
+            if (onlineAvailable && !usedFallback && !imageOnlySkipped)
             {
                 evidence = await TryExtractEvidenceOnlineAsync(sanitizedResume, rubric, safeRawResume, cancellationToken).ConfigureAwait(false);
                 if (evidence == null || evidence.Count == 0)
@@ -197,7 +201,7 @@ namespace CV_Analyser.Backend.AI
             List<string> redFlags = BuildRedFlags(rubric, evidence, detectedSignals);
 
             string executiveSummary = null;
-            if (onlineAvailable && !usedFallback)
+            if (onlineAvailable && !usedFallback && !imageOnlySkipped)
             {
                 AuditSummaryResult auditResult = await TryAuditOnlineAsync(safeCandidate, rubric, evidence, score, decision, redFlags, cancellationToken).ConfigureAwait(false);
                 if (auditResult != null)
@@ -222,7 +226,7 @@ namespace CV_Analyser.Backend.AI
 
             // Stage 4: Targeted interview questions for missing/partial competencies
             List<InterviewQuestion> questions = null;
-            if (onlineAvailable && !usedFallback)
+            if (onlineAvailable && !usedFallback && !imageOnlySkipped)
             {
                 questions = await TryGenerateQuestionsOnlineAsync(safeJobDesc, evidence, cancellationToken).ConfigureAwait(false);
             }
@@ -237,6 +241,8 @@ namespace CV_Analyser.Backend.AI
                 ModelUsed = _geminiClient.Model,
                 EvaluationMode = usedFallback ? "Offline Fallback" : ("Gemini (" + _geminiClient.Model + ")"),
                 UsedOfflineFallback = usedFallback,
+                UsedOcrFallback = false,
+                IsImageOnlyPdfSkipped = imageOnlySkipped,
                 EvaluatedAtUtc = DateTime.UtcNow,
                 Rubric = rubric,
                 Evidence = evidence,
@@ -293,6 +299,94 @@ namespace CV_Analyser.Backend.AI
             return sb.ToString();
         }
 
+        /// <summary>
+        /// Extracts searchable text from a PDF file and, only when allowOcrFallback is true and direct extraction
+        /// yields no text, falls back to Gemini multimodal OCR when an API key is configured.
+        /// </summary>
+        public async Task<string> ExtractResumeTextWithPolicyAsync(
+            string pdfPath,
+            bool allowOcrFallback,
+            Action<bool> onOcrUsed = null,
+            CancellationToken cancellationToken = default(CancellationToken))
+        {
+            if (string.IsNullOrWhiteSpace(pdfPath) || !File.Exists(pdfPath))
+            {
+                throw new FileNotFoundException("Resume PDF file was not found.", pdfPath);
+            }
+
+            string directText = ExtractTextFromPdf(pdfPath);
+            if (!string.IsNullOrWhiteSpace(directText))
+            {
+                if (onOcrUsed != null)
+                {
+                    onOcrUsed(false);
+                }
+                return directText;
+            }
+
+            if (!allowOcrFallback || !_geminiClient.HasApiKey)
+            {
+                if (onOcrUsed != null)
+                {
+                    onOcrUsed(false);
+                }
+                return string.Empty;
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            try
+            {
+                byte[] pdfBytes = File.ReadAllBytes(pdfPath);
+                int maxOcrBytes = C_App_Settings.Load().MaxOcrPdfBytes;
+                if (pdfBytes.Length == 0 || pdfBytes.Length > maxOcrBytes)
+                {
+                    if (onOcrUsed != null)
+                    {
+                        onOcrUsed(false);
+                    }
+                    return string.Empty;
+                }
+
+                string ocrText = await _geminiClient.ExtractPdfTextViaOcrAsync(pdfBytes, cancellationToken).ConfigureAwait(false);
+                if (string.IsNullOrWhiteSpace(ocrText))
+                {
+                    if (onOcrUsed != null)
+                    {
+                        onOcrUsed(false);
+                    }
+                    return string.Empty;
+                }
+
+                if (onOcrUsed != null)
+                {
+                    onOcrUsed(true);
+                }
+                return ocrText.Trim();
+            }
+            catch (OperationCanceledException)
+            {
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                if (onOcrUsed != null)
+                {
+                    onOcrUsed(false);
+                }
+                return string.Empty;
+            }
+            catch (Exception ex)
+            {
+                C_App.F_Log_Error("C_Recruiter_Agent.ExtractResumeTextWithPolicyAsync", ex);
+                if (onOcrUsed != null)
+                {
+                    onOcrUsed(false);
+                }
+                return string.Empty;
+            }
+        }
+
         public static string ExportMarkdownReport(CandidateEvaluationReport report)
         {
             if (report == null)
@@ -310,6 +404,14 @@ namespace CV_Analyser.Backend.AI
             sb.AppendLine("- **Weighted Score:** " + report.Score.ToString(CultureInfo.InvariantCulture) + " / 100");
             sb.AppendLine("- **Decision:** " + report.Decision);
             sb.AppendLine("- **Prompt Injection Detected:** " + (report.InjectionDetected ? "YES" : "No"));
+            if (report.UsedOcrFallback)
+            {
+                sb.AppendLine("- **OCR Fallback Used:** Yes");
+            }
+            if (report.IsImageOnlyPdfSkipped)
+            {
+                sb.AppendLine("- **Image-Only PDF Skipped:** Yes");
+            }
             sb.AppendLine();
             sb.AppendLine("## Executive Summary");
             sb.AppendLine();

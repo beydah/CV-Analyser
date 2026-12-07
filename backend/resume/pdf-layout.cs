@@ -9,10 +9,10 @@ namespace CV_Analyser.Backend.Resume
     {
         private sealed class TextSpan
         {
-            public TextRenderInfo Text { get; }
-            public float Left { get; }
-            public float Right { get; }
-            public float Baseline { get; }
+            public TextRenderInfo Text { get; private set; }
+            public float Left { get; private set; }
+            public float Right { get; private set; }
+            public float Baseline { get; private set; }
 
             public TextSpan(TextRenderInfo text)
             {
@@ -35,7 +35,7 @@ namespace CV_Analyser.Backend.Resume
             if (!string.IsNullOrWhiteSpace(text.GetText())) spans.Add(new TextSpan(text));
         }
 
-        public string GetResultantText() => string.Empty;
+        public string GetResultantText() { return string.Empty; }
 
         public IEnumerable<string> ReadBlocks(float pageWidth)
         {

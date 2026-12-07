@@ -75,11 +75,18 @@
     <Compile Include="backend\core\app.cs" />
     <Compile Include="backend\core\check.cs" />
     <Compile Include="backend\core\mail.cs" />
+    <Compile Include="backend\core\path_guard.cs" />
     <!-- Backend: Auth -->
     <Compile Include="backend\auth\query_account.cs" />
     <Compile Include="backend\auth\password_hasher.cs" />
+    <Compile Include="backend\auth\local_account_store.cs" />
+    <!-- Backend: AI -->
+    <Compile Include="backend\ai\prompt_guard.cs" />
+    <Compile Include="backend\ai\gemini_client.cs" />
+    <Compile Include="backend\ai\recruiter_agent.cs" />
     <!-- Backend: Resume -->
     <Compile Include="backend\resume\resume.cs" />
+    <Compile Include="backend\resume\pdf-layout.cs" />
     <Compile Include="backend\resume\query_resume.cs" />
     <!-- Frontend: Atoms -->
     <Compile Include="frontend\atoms\ui_helper.cs" />

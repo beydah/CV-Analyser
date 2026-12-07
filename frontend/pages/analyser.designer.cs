@@ -154,6 +154,18 @@ namespace CV_Analyser.Frontend.Pages
             this.openFolderToolStripMenuItem = new System.Windows.Forms.ToolStripDropDownMenu();
             this.folderBrowserDialog_Open = new System.Windows.Forms.FolderBrowserDialog();
             this.resumeBindingSource = new System.Windows.Forms.BindingSource(this.components);
+            this.groupBox_Agentic_Evaluation = new System.Windows.Forms.GroupBox();
+            this.tableLayoutPanel_Agentic_Eval = new System.Windows.Forms.TableLayoutPanel();
+            this.tableLayoutPanel_Agentic_Header = new System.Windows.Forms.TableLayoutPanel();
+            this.label_Agent_Mode = new System.Windows.Forms.Label();
+            this.button_Agentic_Evaluate = new System.Windows.Forms.Button();
+            this.button_Export_Agent_Report = new System.Windows.Forms.Button();
+            this.tableLayoutPanel_Agentic_Body = new System.Windows.Forms.TableLayoutPanel();
+            this.groupBox_Job_Description = new System.Windows.Forms.GroupBox();
+            this.textBox_Job_Description = new System.Windows.Forms.TextBox();
+            this.groupBox_Agent_Report = new System.Windows.Forms.GroupBox();
+            this.richTextBox_Agent_Report = new System.Windows.Forms.RichTextBox();
+            this.saveFileDialog_Agent_Report = new System.Windows.Forms.SaveFileDialog();
             this.tableLayoutPanel_Window.SuspendLayout();
             this.tableLayoutPanel_Main.SuspendLayout();
             this.tableLayoutPanel_Right.SuspendLayout();
@@ -216,6 +228,12 @@ namespace CV_Analyser.Frontend.Pages
             this.tableLayoutPanel_Top_In.SuspendLayout();
             this.toolStrip_Top.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.resumeBindingSource)).BeginInit();
+            this.groupBox_Agentic_Evaluation.SuspendLayout();
+            this.tableLayoutPanel_Agentic_Eval.SuspendLayout();
+            this.tableLayoutPanel_Agentic_Header.SuspendLayout();
+            this.tableLayoutPanel_Agentic_Body.SuspendLayout();
+            this.groupBox_Job_Description.SuspendLayout();
+            this.groupBox_Agent_Report.SuspendLayout();
             this.SuspendLayout();
             // 
             // tableLayoutPanel_Window
@@ -599,6 +617,7 @@ namespace CV_Analyser.Frontend.Pages
             this.tableLayoutPanel_Mid.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.tableLayoutPanel_Mid.Controls.Add(this.tableLayoutPanel_Resumes_Out, 0, 1);
             this.tableLayoutPanel_Mid.Controls.Add(this.tableLayoutPanel_Top_CVs, 0, 0);
+            this.tableLayoutPanel_Mid.Controls.Add(this.groupBox_Agentic_Evaluation, 0, 2);
             this.tableLayoutPanel_Mid.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tableLayoutPanel_Mid.Font = new System.Drawing.Font("Segoe UI", 19.8F, System.Drawing.FontStyle.Bold);
             this.tableLayoutPanel_Mid.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(200)))), ((int)(((byte)(210)))), ((int)(((byte)(229)))));
@@ -606,9 +625,10 @@ namespace CV_Analyser.Frontend.Pages
             this.tableLayoutPanel_Mid.Margin = new System.Windows.Forms.Padding(2);
             this.tableLayoutPanel_Mid.Name = "tableLayoutPanel_Mid";
             this.tableLayoutPanel_Mid.Padding = new System.Windows.Forms.Padding(2);
-            this.tableLayoutPanel_Mid.RowCount = 2;
-            this.tableLayoutPanel_Mid.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 40F));
-            this.tableLayoutPanel_Mid.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 60F));
+            this.tableLayoutPanel_Mid.RowCount = 3;
+            this.tableLayoutPanel_Mid.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 28F));
+            this.tableLayoutPanel_Mid.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 36F));
+            this.tableLayoutPanel_Mid.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 36F));
             this.tableLayoutPanel_Mid.Size = new System.Drawing.Size(556, 629);
             this.tableLayoutPanel_Mid.TabIndex = 0;
             this.tableLayoutPanel_Mid.Visible = false;
@@ -1762,7 +1782,6 @@ namespace CV_Analyser.Frontend.Pages
             this.textBox_Keyword.Name = "textBox_Keyword";
             this.textBox_Keyword.Size = new System.Drawing.Size(197, 34);
             this.textBox_Keyword.TabIndex = 1;
-            this.textBox_Keyword.TextChanged += new System.EventHandler(this.F_Text_Box_Keyword_Text_Changed);
             this.textBox_Keyword.KeyUp += new System.Windows.Forms.KeyEventHandler(this.F_Text_Box_Keyword_Key_Up);
             // 
             // tableLayoutPanel_Top_Out
@@ -2072,6 +2091,186 @@ namespace CV_Analyser.Frontend.Pages
             // 
             this.resumeBindingSource.DataMember = "Resume";
             // 
+            // groupBox_Agentic_Evaluation
+            // 
+            this.groupBox_Agentic_Evaluation.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(200)))), ((int)(((byte)(210)))), ((int)(((byte)(229)))));
+            this.groupBox_Agentic_Evaluation.Controls.Add(this.tableLayoutPanel_Agentic_Eval);
+            this.groupBox_Agentic_Evaluation.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.groupBox_Agentic_Evaluation.Font = new System.Drawing.Font("Segoe UI Semilight", 10.2F);
+            this.groupBox_Agentic_Evaluation.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(12)))), ((int)(((byte)(14)))), ((int)(((byte)(19)))));
+            this.groupBox_Agentic_Evaluation.Location = new System.Drawing.Point(4, 405);
+            this.groupBox_Agentic_Evaluation.Margin = new System.Windows.Forms.Padding(2);
+            this.groupBox_Agentic_Evaluation.Name = "groupBox_Agentic_Evaluation";
+            this.groupBox_Agentic_Evaluation.Padding = new System.Windows.Forms.Padding(4);
+            this.groupBox_Agentic_Evaluation.Size = new System.Drawing.Size(548, 220);
+            this.groupBox_Agentic_Evaluation.TabIndex = 1;
+            this.groupBox_Agentic_Evaluation.TabStop = false;
+            this.groupBox_Agentic_Evaluation.Text = "Agentic Gemini 3.8 Evaluation";
+            // 
+            // tableLayoutPanel_Agentic_Eval
+            // 
+            this.tableLayoutPanel_Agentic_Eval.BackColor = System.Drawing.Color.Transparent;
+            this.tableLayoutPanel_Agentic_Eval.ColumnCount = 1;
+            this.tableLayoutPanel_Agentic_Eval.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableLayoutPanel_Agentic_Eval.Controls.Add(this.tableLayoutPanel_Agentic_Header, 0, 0);
+            this.tableLayoutPanel_Agentic_Eval.Controls.Add(this.tableLayoutPanel_Agentic_Body, 0, 1);
+            this.tableLayoutPanel_Agentic_Eval.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tableLayoutPanel_Agentic_Eval.Location = new System.Drawing.Point(4, 24);
+            this.tableLayoutPanel_Agentic_Eval.Margin = new System.Windows.Forms.Padding(2);
+            this.tableLayoutPanel_Agentic_Eval.Name = "tableLayoutPanel_Agentic_Eval";
+            this.tableLayoutPanel_Agentic_Eval.RowCount = 2;
+            this.tableLayoutPanel_Agentic_Eval.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 36F));
+            this.tableLayoutPanel_Agentic_Eval.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableLayoutPanel_Agentic_Eval.Size = new System.Drawing.Size(540, 192);
+            this.tableLayoutPanel_Agentic_Eval.TabIndex = 0;
+            // 
+            // tableLayoutPanel_Agentic_Header
+            // 
+            this.tableLayoutPanel_Agentic_Header.ColumnCount = 3;
+            this.tableLayoutPanel_Agentic_Header.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 46F));
+            this.tableLayoutPanel_Agentic_Header.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 29F));
+            this.tableLayoutPanel_Agentic_Header.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
+            this.tableLayoutPanel_Agentic_Header.Controls.Add(this.label_Agent_Mode, 0, 0);
+            this.tableLayoutPanel_Agentic_Header.Controls.Add(this.button_Agentic_Evaluate, 1, 0);
+            this.tableLayoutPanel_Agentic_Header.Controls.Add(this.button_Export_Agent_Report, 2, 0);
+            this.tableLayoutPanel_Agentic_Header.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tableLayoutPanel_Agentic_Header.Location = new System.Drawing.Point(2, 2);
+            this.tableLayoutPanel_Agentic_Header.Margin = new System.Windows.Forms.Padding(2);
+            this.tableLayoutPanel_Agentic_Header.Name = "tableLayoutPanel_Agentic_Header";
+            this.tableLayoutPanel_Agentic_Header.RowCount = 1;
+            this.tableLayoutPanel_Agentic_Header.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableLayoutPanel_Agentic_Header.Size = new System.Drawing.Size(536, 32);
+            this.tableLayoutPanel_Agentic_Header.TabIndex = 0;
+            // 
+            // label_Agent_Mode
+            // 
+            this.label_Agent_Mode.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.label_Agent_Mode.Font = new System.Drawing.Font("Segoe UI Semilight", 9.2F);
+            this.label_Agent_Mode.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(12)))), ((int)(((byte)(14)))), ((int)(((byte)(19)))));
+            this.label_Agent_Mode.Location = new System.Drawing.Point(2, 2);
+            this.label_Agent_Mode.Margin = new System.Windows.Forms.Padding(2);
+            this.label_Agent_Mode.Name = "label_Agent_Mode";
+            this.label_Agent_Mode.Size = new System.Drawing.Size(242, 28);
+            this.label_Agent_Mode.TabIndex = 0;
+            this.label_Agent_Mode.Text = "Mode: Gemini 3.8 Flash";
+            this.label_Agent_Mode.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
+            // button_Agentic_Evaluate
+            // 
+            this.button_Agentic_Evaluate.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(47)))), ((int)(((byte)(57)))), ((int)(((byte)(76)))));
+            this.button_Agentic_Evaluate.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.button_Agentic_Evaluate.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.button_Agentic_Evaluate.Enabled = false;
+            this.button_Agentic_Evaluate.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
+            this.button_Agentic_Evaluate.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.button_Agentic_Evaluate.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(228)))), ((int)(((byte)(232)))), ((int)(((byte)(242)))));
+            this.button_Agentic_Evaluate.Location = new System.Drawing.Point(248, 2);
+            this.button_Agentic_Evaluate.Margin = new System.Windows.Forms.Padding(2);
+            this.button_Agentic_Evaluate.Name = "button_Agentic_Evaluate";
+            this.button_Agentic_Evaluate.Size = new System.Drawing.Size(151, 28);
+            this.button_Agentic_Evaluate.TabIndex = 1;
+            this.button_Agentic_Evaluate.Text = "Evaluate Selected CV";
+            this.button_Agentic_Evaluate.UseVisualStyleBackColor = false;
+            this.button_Agentic_Evaluate.Click += new System.EventHandler(this.F_Button_Agentic_Evaluate_Click);
+            // 
+            // button_Export_Agent_Report
+            // 
+            this.button_Export_Agent_Report.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(114)))), ((int)(((byte)(151)))));
+            this.button_Export_Agent_Report.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.button_Export_Agent_Report.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.button_Export_Agent_Report.Enabled = false;
+            this.button_Export_Agent_Report.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
+            this.button_Export_Agent_Report.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.button_Export_Agent_Report.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(228)))), ((int)(((byte)(232)))), ((int)(((byte)(242)))));
+            this.button_Export_Agent_Report.Location = new System.Drawing.Point(403, 2);
+            this.button_Export_Agent_Report.Margin = new System.Windows.Forms.Padding(2);
+            this.button_Export_Agent_Report.Name = "button_Export_Agent_Report";
+            this.button_Export_Agent_Report.Size = new System.Drawing.Size(131, 28);
+            this.button_Export_Agent_Report.TabIndex = 2;
+            this.button_Export_Agent_Report.Text = "Export Report";
+            this.button_Export_Agent_Report.UseVisualStyleBackColor = false;
+            this.button_Export_Agent_Report.Click += new System.EventHandler(this.F_Button_Export_Agent_Report_Click);
+            // 
+            // tableLayoutPanel_Agentic_Body
+            // 
+            this.tableLayoutPanel_Agentic_Body.ColumnCount = 2;
+            this.tableLayoutPanel_Agentic_Body.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 40F));
+            this.tableLayoutPanel_Agentic_Body.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 60F));
+            this.tableLayoutPanel_Agentic_Body.Controls.Add(this.groupBox_Job_Description, 0, 0);
+            this.tableLayoutPanel_Agentic_Body.Controls.Add(this.groupBox_Agent_Report, 1, 0);
+            this.tableLayoutPanel_Agentic_Body.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tableLayoutPanel_Agentic_Body.Location = new System.Drawing.Point(2, 38);
+            this.tableLayoutPanel_Agentic_Body.Margin = new System.Windows.Forms.Padding(2);
+            this.tableLayoutPanel_Agentic_Body.Name = "tableLayoutPanel_Agentic_Body";
+            this.tableLayoutPanel_Agentic_Body.RowCount = 1;
+            this.tableLayoutPanel_Agentic_Body.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableLayoutPanel_Agentic_Body.Size = new System.Drawing.Size(536, 152);
+            this.tableLayoutPanel_Agentic_Body.TabIndex = 1;
+            // 
+            // groupBox_Job_Description
+            // 
+            this.groupBox_Job_Description.Controls.Add(this.textBox_Job_Description);
+            this.groupBox_Job_Description.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.groupBox_Job_Description.Font = new System.Drawing.Font("Segoe UI Semilight", 9F);
+            this.groupBox_Job_Description.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(12)))), ((int)(((byte)(14)))), ((int)(((byte)(19)))));
+            this.groupBox_Job_Description.Location = new System.Drawing.Point(2, 2);
+            this.groupBox_Job_Description.Margin = new System.Windows.Forms.Padding(2);
+            this.groupBox_Job_Description.Name = "groupBox_Job_Description";
+            this.groupBox_Job_Description.Padding = new System.Windows.Forms.Padding(3);
+            this.groupBox_Job_Description.Size = new System.Drawing.Size(210, 148);
+            this.groupBox_Job_Description.TabIndex = 0;
+            this.groupBox_Job_Description.TabStop = false;
+            this.groupBox_Job_Description.Text = "Job Description";
+            // 
+            // textBox_Job_Description
+            // 
+            this.textBox_Job_Description.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(228)))), ((int)(((byte)(232)))), ((int)(((byte)(242)))));
+            this.textBox_Job_Description.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.textBox_Job_Description.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.textBox_Job_Description.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(12)))), ((int)(((byte)(14)))), ((int)(((byte)(19)))));
+            this.textBox_Job_Description.Location = new System.Drawing.Point(3, 21);
+            this.textBox_Job_Description.Margin = new System.Windows.Forms.Padding(2);
+            this.textBox_Job_Description.Multiline = true;
+            this.textBox_Job_Description.Name = "textBox_Job_Description";
+            this.textBox_Job_Description.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
+            this.textBox_Job_Description.Size = new System.Drawing.Size(204, 124);
+            this.textBox_Job_Description.TabIndex = 0;
+            // 
+            // groupBox_Agent_Report
+            // 
+            this.groupBox_Agent_Report.Controls.Add(this.richTextBox_Agent_Report);
+            this.groupBox_Agent_Report.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.groupBox_Agent_Report.Font = new System.Drawing.Font("Segoe UI Semilight", 9F);
+            this.groupBox_Agent_Report.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(12)))), ((int)(((byte)(14)))), ((int)(((byte)(19)))));
+            this.groupBox_Agent_Report.Location = new System.Drawing.Point(216, 2);
+            this.groupBox_Agent_Report.Margin = new System.Windows.Forms.Padding(2);
+            this.groupBox_Agent_Report.Name = "groupBox_Agent_Report";
+            this.groupBox_Agent_Report.Padding = new System.Windows.Forms.Padding(3);
+            this.groupBox_Agent_Report.Size = new System.Drawing.Size(318, 148);
+            this.groupBox_Agent_Report.TabIndex = 1;
+            this.groupBox_Agent_Report.TabStop = false;
+            this.groupBox_Agent_Report.Text = "Evaluation Report";
+            // 
+            // richTextBox_Agent_Report
+            // 
+            this.richTextBox_Agent_Report.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(12)))), ((int)(((byte)(14)))), ((int)(((byte)(19)))));
+            this.richTextBox_Agent_Report.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.richTextBox_Agent_Report.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.richTextBox_Agent_Report.Font = new System.Drawing.Font("Consolas", 9.5F);
+            this.richTextBox_Agent_Report.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(228)))), ((int)(((byte)(232)))), ((int)(((byte)(242)))));
+            this.richTextBox_Agent_Report.Location = new System.Drawing.Point(3, 21);
+            this.richTextBox_Agent_Report.Margin = new System.Windows.Forms.Padding(2);
+            this.richTextBox_Agent_Report.Name = "richTextBox_Agent_Report";
+            this.richTextBox_Agent_Report.ReadOnly = true;
+            this.richTextBox_Agent_Report.Size = new System.Drawing.Size(312, 124);
+            this.richTextBox_Agent_Report.TabIndex = 0;
+            this.richTextBox_Agent_Report.Text = "";
+            // 
+            // saveFileDialog_Agent_Report
+            // 
+            this.saveFileDialog_Agent_Report.Filter = "Markdown Report (*.md)|*.md|JSON Report (*.json)|*.json";
+            this.saveFileDialog_Agent_Report.Title = "Export Agentic Evaluation Report";
+            // 
             // Analyser
             // 
             this.AccessibleRole = System.Windows.Forms.AccessibleRole.Window;
@@ -2156,6 +2355,13 @@ namespace CV_Analyser.Frontend.Pages
             this.toolStrip_Top.ResumeLayout(false);
             this.toolStrip_Top.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.resumeBindingSource)).EndInit();
+            this.groupBox_Agentic_Evaluation.ResumeLayout(false);
+            this.tableLayoutPanel_Agentic_Eval.ResumeLayout(false);
+            this.tableLayoutPanel_Agentic_Header.ResumeLayout(false);
+            this.tableLayoutPanel_Agentic_Body.ResumeLayout(false);
+            this.groupBox_Job_Description.ResumeLayout(false);
+            this.groupBox_Job_Description.PerformLayout();
+            this.groupBox_Agent_Report.ResumeLayout(false);
             this.ResumeLayout(false);
 
         }
@@ -2282,6 +2488,18 @@ namespace CV_Analyser.Frontend.Pages
         private ToolStripLabel toolStripLabel_Message;
         private ToolStripProgressBar toolStripProgressBar_Long_Process;
         private BindingSource resumeBindingSource;
+        private GroupBox groupBox_Agentic_Evaluation;
+        private TableLayoutPanel tableLayoutPanel_Agentic_Eval;
+        private TableLayoutPanel tableLayoutPanel_Agentic_Header;
+        private TableLayoutPanel tableLayoutPanel_Agentic_Body;
+        private GroupBox groupBox_Job_Description;
+        private GroupBox groupBox_Agent_Report;
+        private Label label_Agent_Mode;
+        private Button button_Agentic_Evaluate;
+        private Button button_Export_Agent_Report;
+        private TextBox textBox_Job_Description;
+        private RichTextBox richTextBox_Agent_Report;
+        private SaveFileDialog saveFileDialog_Agent_Report;
     }
 }
 

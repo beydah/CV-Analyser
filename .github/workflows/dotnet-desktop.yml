@@ -3,8 +3,18 @@ name: Build CV Analyser
 on:
   push:
     branches: [ "main" ]
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
   pull_request:
     branches: [ "main" ]
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -29,6 +39,10 @@ jobs:
 
     - name: Build
       run: msbuild CV_Analyser.csproj /p:Configuration=${{ matrix.configuration }} /p:Platform=AnyCPU
+
+    - name: Run tests
+      if: matrix.configuration == 'Release'
+      run: pwsh ./scripts/run-tests.ps1
 
     - name: Upload build artifacts
       if: matrix.configuration == 'Release'

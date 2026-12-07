@@ -79,12 +79,25 @@ namespace CV_Analyser.Frontend.Pages
         {
             if (!F_Textbox_Is_Null())
             {
-                if (Backend.Auth.C_Query_Account.F_Select_Find_Account_Basic(textBox_Username_Mail_Phone.Text, textBox_Password.Text) > 0)
+                int auth_result = Backend.Auth.C_Query_Account.F_Select_Find_Account_Basic(textBox_Username_Mail_Phone.Text, textBox_Password.Text);
+                if (auth_result > 0)
                 {
                     C_Analyser analyser = new C_Analyser();
                     analyser.FormClosed += (s, args) => this.Close();
                     this.Hide();
                     analyser.Show();
+                }
+                else if (auth_result < 0)
+                {
+                    TimeSpan remaining = Backend.Auth.C_Query_Account.F_Get_Lockout_Remaining(textBox_Username_Mail_Phone.Text);
+                    int minutes = Math.Max(1, (int)Math.Ceiling(remaining.TotalMinutes));
+                    MessageBox.Show(
+                        string.Format("Too many failed login attempts. Your account is locked for {0} minute(s). Please try again later.", minutes),
+                        "Account Locked",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    textBox_Username_Mail_Phone.BackColor = Color.MistyRose;
+                    textBox_Password.BackColor = Color.MistyRose;
                 }
                 else
                 {

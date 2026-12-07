@@ -11,7 +11,7 @@ using System.Security.Cryptography;
 
 namespace CV_Analyser.Backend.Auth
 {
-    internal static class C_Password_Hasher
+    public static class C_Password_Hasher
     {
         private const int Iterations = 600000;
         private const int Salt_Size = 16;

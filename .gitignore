@@ -1,9 +1,12 @@
 # Build output
+bin/
+obj/
 [Bb]in/
 [Oo]bj/
 
 # NuGet packages
 packages/
+!packages.config
 *.nupkg
 
 # Visual Studio user files
@@ -17,9 +20,15 @@ packages/
 *.userprefs
 *.DotSettings.user
 
-# Database files
+# Database and local runtime data files
 *.mdf
 *.ldf
+resumes.json
+accounts.json
+
+# Test results and secrets
+TestResults/
+.env
 
 # OS generated
 Thumbs.db

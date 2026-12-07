@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.IO;
 using System.Linq;
+using System.Text;
 using Newtonsoft.Json;
 #endregion
 
@@ -30,23 +31,104 @@ namespace CV_Analyser.Backend.Resume
     internal class C_Query_Resume
     {
         #region VARIABLES
-        private static string Resume_Db_Path = "resumes.json";
+        private static readonly object Sync_Root = new object();
         #endregion
 
         #region UTILITIES
+        // Resolves resumes.json path: uses CWD when inside Temp (for tests), else CV_ANALYSER_DATA_DIR or %LocalAppData%\CV_Analyser
+        private static string F_Get_Resume_Db_Path()
+        {
+            string cwd = Path.GetFullPath(Environment.CurrentDirectory);
+            string tempRoot = Path.GetFullPath(Path.GetTempPath())
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+            string cwdWithSep = cwd.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+
+            if (cwdWithSep.StartsWith(tempRoot, StringComparison.OrdinalIgnoreCase))
+            {
+                return Path.Combine(cwd, "resumes.json");
+            }
+
+            string dataDir = Environment.GetEnvironmentVariable("CV_ANALYSER_DATA_DIR");
+            if (string.IsNullOrWhiteSpace(dataDir))
+            {
+                string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                dataDir = Path.Combine(localAppData, "CV_Analyser");
+            }
+            else
+            {
+                dataDir = Path.GetFullPath(dataDir.Trim());
+            }
+
+            return Path.Combine(dataDir, "resumes.json");
+        }
+
         // Loads all resumes from the JSON file
         private static List<C_Resume_Model> F_Load_Resumes()
         {
-            if (!File.Exists(Resume_Db_Path)) return new List<C_Resume_Model>();
-            var json = File.ReadAllText(Resume_Db_Path);
-            return JsonConvert.DeserializeObject<List<C_Resume_Model>>(json) ?? new List<C_Resume_Model>();
+            lock (Sync_Root)
+            {
+                string dbPath = F_Get_Resume_Db_Path();
+                if (!File.Exists(dbPath)) return new List<C_Resume_Model>();
+                var json = File.ReadAllText(dbPath, Encoding.UTF8);
+                if (string.IsNullOrWhiteSpace(json)) return new List<C_Resume_Model>();
+                return JsonConvert.DeserializeObject<List<C_Resume_Model>>(json) ?? new List<C_Resume_Model>();
+            }
         }
 
-        // Persists all resumes to the JSON file
+        // Persists all resumes to the JSON file atomically
         private static void F_Save_Resumes(List<C_Resume_Model> p_resumes)
         {
-            var json = JsonConvert.SerializeObject(p_resumes, Formatting.Indented);
-            File.WriteAllText(Resume_Db_Path, json);
+            lock (Sync_Root)
+            {
+                string dbPath = F_Get_Resume_Db_Path();
+                string directory = Path.GetDirectoryName(dbPath);
+                if (!string.IsNullOrEmpty(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                string tempPath = Path.Combine(
+                    string.IsNullOrEmpty(directory) ? "." : directory,
+                    "resumes.json." + Guid.NewGuid().ToString("N") + ".tmp");
+
+                var json = JsonConvert.SerializeObject(p_resumes ?? new List<C_Resume_Model>(), Formatting.Indented);
+
+                try
+                {
+                    using (FileStream stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    using (StreamWriter writer = new StreamWriter(stream, new UTF8Encoding(false)))
+                    {
+                        writer.Write(json);
+                        writer.Flush();
+                        stream.Flush(true);
+                    }
+
+                    if (File.Exists(dbPath))
+                    {
+                        File.Replace(tempPath, dbPath, null, true);
+                    }
+                    else
+                    {
+                        File.Move(tempPath, dbPath);
+                    }
+                }
+                finally
+                {
+                    if (File.Exists(tempPath))
+                    {
+                        try
+                        {
+                            File.Delete(tempPath);
+                        }
+                        catch
+                        {
+                            // Best-effort cleanup of temp file
+                        }
+                    }
+                }
+            }
         }
         #endregion
 
@@ -54,7 +136,8 @@ namespace CV_Analyser.Backend.Resume
         // Selects top resumes ordered by score descending
         public static DataTable F_Select_Resumes(int p_limit)
         {
-            var resumes = F_Load_Resumes().OrderByDescending(r => r.Score).Take(p_limit).ToList();
+            int limit = Math.Max(0, p_limit);
+            var resumes = F_Load_Resumes().OrderByDescending(r => r.Score).Take(limit).ToList();
             var table = new DataTable();
             table.Columns.Add("Que", typeof(int));
             table.Columns.Add("Name", typeof(string));
@@ -71,7 +154,7 @@ namespace CV_Analyser.Backend.Resume
         public static string F_Select_Keywords(string p_name)
         {
             var resume = F_Load_Resumes().FirstOrDefault(r => r.Name == p_name);
-            return resume?.Keywords ?? string.Empty;
+            return resume == null ? string.Empty : resume.Keywords ?? string.Empty;
         }
 
         // Returns total count of stored resumes
@@ -80,11 +163,9 @@ namespace CV_Analyser.Backend.Resume
             return F_Load_Resumes().Count;
         }
 
-        // Inserts a new resume record
-        public static void F_Insert_Resume(string p_resume_name, int p_score, string p_keywords)
+        // Persists the result of a complete analysis pass.
+        public static void F_Replace_Resumes(List<C_Resume_Model> resumes)
         {
-            var resumes = F_Load_Resumes();
-            resumes.Add(new C_Resume_Model { Name = p_resume_name, Score = p_score, Keywords = p_keywords });
             F_Save_Resumes(resumes);
         }
 

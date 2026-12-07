@@ -20,8 +20,14 @@ namespace CV_Analyser.Backend.Core
     {
         public static readonly string APP_NAME = ConfigurationManager.AppSettings["AppName"] ?? "CV Analyser";
         public static readonly string APP_VERSION = ConfigurationManager.AppSettings["AppVersion"] ?? "1.0.0";
-        public static readonly bool ENABLE_LOGGING = bool.TryParse(ConfigurationManager.AppSettings["EnableLogging"], out bool v) && v;
+        public static readonly bool ENABLE_LOGGING = F_Parse_Bool(ConfigurationManager.AppSettings["EnableLogging"]);
         public static readonly string LOG_DIRECTORY = ConfigurationManager.AppSettings["LogDirectory"] ?? "logs";
+
+        private static bool F_Parse_Bool(string p_value)
+        {
+            bool parsed;
+            return bool.TryParse(p_value, out parsed) && parsed;
+        }
     }
     #endregion
 
@@ -30,12 +36,13 @@ namespace CV_Analyser.Backend.Core
     internal class C_App
     {
         #region FUNCTIONS
-        // Opens a URL in the default system browser securely
+        // Opens a URL in the default system browser securely after HTTPS validation
         public static void F_Browser_Start(string p_url)
         {
             try
             {
-                Process.Start(new ProcessStartInfo(p_url) { UseShellExecute = true });
+                string safe_url = C_Path_Guard.ValidateHttpsUrl(p_url);
+                Process.Start(new ProcessStartInfo(safe_url) { UseShellExecute = true });
             }
             catch (Exception ex)
             {
@@ -77,8 +84,14 @@ namespace CV_Analyser.Backend.Core
                 string log_dir = System.IO.Path.Combine(base_path, C_Constants.LOG_DIRECTORY);
                 Directory.CreateDirectory(log_dir);
 
-                string log_file = System.IO.Path.Combine(log_dir, $"error_{DateTime.Now:yyyy-MM-dd}.log");
-                string log_entry = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [{p_method}] {p_exception.Message}{Environment.NewLine}{p_exception.StackTrace}{Environment.NewLine}";
+                string log_file = System.IO.Path.Combine(log_dir, string.Format("error_{0:yyyy-MM-dd}.log", DateTime.Now));
+                string log_entry = string.Format(
+                    "[{0:yyyy-MM-dd HH:mm:ss}] [{1}] {2}{3}{4}{3}",
+                    DateTime.Now,
+                    p_method,
+                    p_exception.Message,
+                    Environment.NewLine,
+                    p_exception.StackTrace);
 
                 File.AppendAllText(log_file, log_entry);
             }
@@ -99,8 +112,13 @@ namespace CV_Analyser.Backend.Core
                 string log_dir = System.IO.Path.Combine(base_path, C_Constants.LOG_DIRECTORY);
                 Directory.CreateDirectory(log_dir);
 
-                string log_file = System.IO.Path.Combine(log_dir, $"info_{DateTime.Now:yyyy-MM-dd}.log");
-                string log_entry = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [{p_method}] {p_message}{Environment.NewLine}";
+                string log_file = System.IO.Path.Combine(log_dir, string.Format("info_{0:yyyy-MM-dd}.log", DateTime.Now));
+                string log_entry = string.Format(
+                    "[{0:yyyy-MM-dd HH:mm:ss}] [{1}] {2}{3}",
+                    DateTime.Now,
+                    p_method,
+                    p_message,
+                    Environment.NewLine);
 
                 File.AppendAllText(log_file, log_entry);
             }

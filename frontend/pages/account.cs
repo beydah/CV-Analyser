@@ -5,17 +5,9 @@
 #endregion
 
 #region LIBRARIES
+using CV_Analyser.Backend.Core;
 using CV_Analyser.Frontend.Atoms;
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 #endregion
 
@@ -35,24 +27,33 @@ namespace CV_Analyser.Frontend.Pages
         public C_Account()
         {
             InitializeComponent();
+            ApplyThemeAndIcons();
+        }
+
+        private void ApplyThemeAndIcons()
+        {
+            C_Theme.ApplyFormTheme(this);
+            badge_Brand.SetBadge("NEW ACCOUNT", "accent");
+            C_Ui_Helper.F_Set_Vector_Icon(pictureBox_Back, VectorIconKind.Back, 20, C_Theme.TextSecondary);
+            C_Ui_Helper.F_Apply_Eye_Icon(pictureBox_Eye, Eye1_Active);
+            C_Ui_Helper.F_Apply_Eye_Icon(pictureBox_Eye_Again, Eye2_Active);
         }
 
         // Validates all input fields and enables create button
         private void F_Text_Control()
         {
-            if
-                (
-                    textBox_Mail.TextLength > 3 &&
-                    textBox_Username.TextLength > 3 &&
-                    textBox_Password.TextLength > 4 &&
-                    textBox_Password_Again.TextLength > 4 &&
-                    textBox_Password.Text == textBox_Password_Again.Text &&
-                    textBox_Mail.Text.Contains("@")
-                )
+            if (
+                C_Check.F_Is_Valid_Email(textBox_Mail.Text) &&
+                C_Check.F_Is_Valid_Username(textBox_Username.Text) &&
+                C_Check.F_Is_Valid_Password(textBox_Password.Text) &&
+                textBox_Password.Text == textBox_Password_Again.Text)
             {
                 button_Create.Enabled = true;
             }
-            else { button_Create.Enabled = false; }
+            else
+            {
+                button_Create.Enabled = false;
+            }
         }
 
         // Navigates back to login form
@@ -79,83 +80,93 @@ namespace CV_Analyser.Frontend.Pages
         // Validates and highlights email field on text change
         private void F_Text_Box_Mail_Text_Changed(object p_sender, EventArgs p_e)
         {
-            if (textBox_Mail.TextLength < 9 || !textBox_Mail.Text.Contains("@")) { textBox_Mail.BackColor = Color.MistyRose; }
-            else { textBox_Mail.BackColor = Color.Honeydew; }
+            if (!C_Check.F_Is_Valid_Email(textBox_Mail.Text)) { textBox_Mail.BackColor = C_Theme.InputErrorBg; }
+            else { textBox_Mail.BackColor = C_Theme.InputValidBg; }
         }
 
         // Validates and highlights phone field on text change
         private void F_Masked_Text_Box_Phone_Text_Changed(object p_sender, EventArgs p_e)
         {
-            int num_length = 0;
-            foreach (char c in maskedTextBox_Phone.Text) { if (char.IsDigit(c)) { num_length++; }}
+            int num_length = C_Check.NormalizeDigitsOnly(maskedTextBox_Phone.Text).Length;
 
-            if (num_length == 0) { maskedTextBox_Phone.BackColor = Color.White; }
-            else if (num_length > 0 && num_length < 10) { maskedTextBox_Phone.BackColor = Color.MistyRose; }
-            else { maskedTextBox_Phone.BackColor = Color.Honeydew; }
+            if (num_length == 0) { maskedTextBox_Phone.BackColor = C_Theme.InputBg; }
+            else if (num_length > 0 && num_length < 10) { maskedTextBox_Phone.BackColor = C_Theme.InputErrorBg; }
+            else { maskedTextBox_Phone.BackColor = C_Theme.InputValidBg; }
         }
 
-        // Validates username and strips invalid characters on text change
+        // Validates username and strips non-letter characters on text change
         private void F_Text_Box_Username_Text_Changed(object p_sender, EventArgs p_e)
         {
-            if (textBox_Username.Text != null || textBox_Username.Text != "")
+            string current = textBox_Username.Text ?? string.Empty;
+            string sanitized = C_Check.SanitizeLettersOnly(current);
+            if (!string.Equals(current, sanitized, StringComparison.Ordinal))
             {
-                string text = textBox_Username.Text;
-                string wrong_chars = "\"*-,<é!'^%&/()=?;>:£$½{[]}\\|@€₺¨~æß´`.#+";
-                if (text.Any(c => wrong_chars.Contains(c)))
-                {
-                    textBox_Username.Text = text.Substring(0, text.Length - 1);
-                    textBox_Username.SelectionStart = textBox_Username.Text.Length;
-                }
+                textBox_Username.Text = sanitized;
+                textBox_Username.SelectionStart = sanitized.Length;
             }
-            if (textBox_Username.TextLength < 3) { textBox_Username.BackColor = Color.MistyRose; }
-            else { textBox_Username.BackColor = Color.Honeydew; }
+
+            if (textBox_Username.TextLength < 4) { textBox_Username.BackColor = C_Theme.InputErrorBg; }
+            else { textBox_Username.BackColor = C_Theme.InputValidBg; }
         }
 
         // Validates and highlights password field on text change
         private void F_Text_Box_Password_Text_Changed(object p_sender, EventArgs p_e)
         {
-            if (textBox_Password.TextLength < 4) { textBox_Password.BackColor = Color.MistyRose; }
-            else { textBox_Password.BackColor = Color.Honeydew; }
+            if (!C_Check.F_Is_Valid_Password(textBox_Password.Text)) { textBox_Password.BackColor = C_Theme.InputErrorBg; }
+            else { textBox_Password.BackColor = C_Theme.InputValidBg; }
         }
 
         // Validates password confirmation field on text change
         private void F_Text_Box_Password_Again_Text_Changed(object p_sender, EventArgs p_e)
         {
-            if (textBox_Password.Text != textBox_Password.Text || textBox_Password.TextLength < 4) { textBox_Password.BackColor = Color.MistyRose; }
-            else { textBox_Password.BackColor = Color.Honeydew; }
+            if (textBox_Password.Text != textBox_Password_Again.Text || textBox_Password_Again.TextLength < 5)
+            {
+                textBox_Password_Again.BackColor = C_Theme.InputErrorBg;
+            }
+            else
+            {
+                textBox_Password_Again.BackColor = C_Theme.InputValidBg;
+            }
         }
 
         // Checks if required registration fields are empty or invalid
         private bool F_Textbox_Is_Null()
         {
             string warning_message = "";
-            if (textBox_Mail.TextLength < 9 || textBox_Username.TextLength < 3 ||
-                textBox_Password.TextLength < 4 || textBox_Password_Again.TextLength < 4)
+            int num_length = C_Check.NormalizeDigitsOnly(maskedTextBox_Phone.Text).Length;
+
+            if (!C_Check.F_Is_Valid_Email(textBox_Mail.Text))
             {
-                if (textBox_Mail.TextLength < 9)
-                {
-                    warning_message += "Mail cannot be left empty\n";
-                }
+                warning_message += "Please enter a valid email address\n";
+            }
 
-                int num_length = 0;
-                foreach (char c in maskedTextBox_Phone.Text) { if (char.IsDigit(c)) { num_length++; } }
-                if (num_length > 0 && num_length < 10)
-                {
-                    warning_message += "Phone number should not be missing\n";
-                }
+            if (num_length > 0 && num_length < 10)
+            {
+                warning_message += "Phone number must contain at least 10 digits\n";
+            }
 
-                if (textBox_Username.TextLength < 4)
-                {
-                    warning_message += "Username cannot be left empty\n";
-                }
+            if (!C_Check.F_Is_Valid_Username(textBox_Username.Text))
+            {
+                warning_message += "Username must be at least 4 valid characters\n";
+            }
 
-                if (textBox_Password.TextLength < 4)
-                {
-                    warning_message += "Password cannot be left empty\n";
-                }
+            if (!C_Check.F_Is_Valid_Password(textBox_Password.Text))
+            {
+                warning_message += "Password must be at least 5 characters with a letter and a digit\n";
+            }
 
-                MessageBox.Show
-                        (warning_message, "Warning", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            if (textBox_Password_Again.TextLength < 5)
+            {
+                warning_message += "Password confirmation cannot be left empty\n";
+            }
+
+            if (!string.IsNullOrEmpty(warning_message))
+            {
+                MessageBox.Show(
+                    warning_message,
+                    "Warning",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
                 return true;
             }
             return false;
@@ -166,8 +177,11 @@ namespace CV_Analyser.Frontend.Pages
         {
             if (textBox_Password.Text != textBox_Password_Again.Text)
             {
-                MessageBox.Show
-                    ("Passwords is not same", "Warning", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(
+                    "Passwords do not match",
+                    "Warning",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
                 return false;
             }
             return true;
@@ -176,9 +190,9 @@ namespace CV_Analyser.Frontend.Pages
         // Handles account creation with validation and duplicate check
         private void F_Button_Create_Click(object p_sender, EventArgs p_e)
         {
-            string username = textBox_Username.Text;
-            string mail = textBox_Mail.Text;
-            string phone = Regex.Replace(maskedTextBox_Phone.Text, @"\D", "");
+            string username = (textBox_Username.Text ?? string.Empty).Trim();
+            string mail = (textBox_Mail.Text ?? string.Empty).Trim();
+            string phone = C_Check.NormalizeDigitsOnly(maskedTextBox_Phone.Text);
             string password = textBox_Password.Text;
 
             if (!F_Textbox_Is_Null())
@@ -187,16 +201,20 @@ namespace CV_Analyser.Frontend.Pages
                 {
                     if (Backend.Auth.C_Query_Account.F_Select_Find_Account(username, mail, phone) > 0)
                     {
-                        MessageBox.Show
-                            ("This user already exists", "Error",
-                             MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show(
+                            "This user already exists",
+                            "Error",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error);
                     }
                     else
                     {
-                        Backend.Auth.C_Query_Account.F_Insert_Account(textBox_Username.Text, textBox_Mail.Text, maskedTextBox_Phone.Text, textBox_Password.Text);
-                        MessageBox.Show
-                            ("Your User Registration has been Created", "Successful",
-                             MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        Backend.Auth.C_Query_Account.F_Insert_Account(username, mail, phone, password);
+                        MessageBox.Show(
+                            "Your User Registration has been Created",
+                            "Successful",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information);
                         C_Entry entry = new C_Entry();
                         entry.FormClosed += (s, args) => this.Close();
                         this.Hide();

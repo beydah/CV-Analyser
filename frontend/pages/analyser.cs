@@ -1,105 +1,1672 @@
 #region HEADER
 // File: analyser.cs
 // Project: CV_Analyser
-// Description: Main application form for CV analysis and ranking
+// Description: Main application form for CV analysis, ranking, agentic Gemini 3.8 evaluation, and comparison matrix
 #endregion
 
 #region LIBRARIES
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Data;
 using System.Diagnostics;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using CV_Analyser.Backend.Resume;
+using CV_Analyser.Backend.AI;
 using CV_Analyser.Backend.Core;
+using CV_Analyser.Backend.Resume;
+using CV_Analyser.Frontend.Atoms;
 #endregion
 
 namespace CV_Analyser.Frontend.Pages
 {
     #region CLASSES
-    // Main application form for loading, analyzing, and exporting CVs
+    // Main application form for loading, analyzing, comparing, and exporting candidate CVs
     public partial class C_Analyser : Form
     {
         #region VARIABLES
-        string Core_Path;
-        List<string> Resume_Names = new List<string>();
-        DataTable Data_Table;
-        DataTable No_Keywords_Table;
+        private string Core_Path;
+        private List<string> Resume_Names = new List<string>();
+        private DataTable Data_Table;
+        private DataTable No_Keywords_Table;
+
+        private readonly C_Recruiter_Agent _recruiterAgent = new C_Recruiter_Agent();
+        private C_App_Settings _appSettings;
+        private CandidateEvaluationReport _lastAgentReport;
+        private CandidateComparisonMatrix _lastMatrix;
+
+        private CancellationTokenSource _agentCts;
+        private CancellationTokenSource _matrixCts;
+
+        private readonly List<string> _lastUnreadableFiles = new List<string>();
+        private readonly List<string> _lastFilesWithoutText = new List<string>();
+        private readonly List<string> _lastOcrFiles = new List<string>();
+
+        private bool _isDropHover;
+        private bool _isUpdatingControlsFromSettings;
         #endregion
 
-        #region FUNCTIONS
-        // Initializes the analyser form
+        #region CONSTRUCTORS
+        // Initializes the analyser form, settings, presets, drag-and-drop, and Zinc theme
         public C_Analyser()
         {
+            _appSettings = C_App_Settings.Load();
+            C_Theme.SetThemeMode(_appSettings.ThemeMode);
+
             InitializeComponent();
+            InitializeDynamicControls();
+            ApplySettingsToControls();
+            ApplyThemeAndIcons();
         }
+        #endregion
 
-        // Calculates the resume display limit from trackbar value
-        private int F_Resume_Limit()
+        #region INITIALIZATION & THEME
+        private void InitializeDynamicControls()
         {
-            int limit = trackBar_CV_Rank.Value;
-            if (limit < 1) { limit = 5; }
-            else { limit *= 10; }
-            return limit;
-        }
-
-        // Copies top-ranked CVs to a user-selected directory
-        private void F_Save_Result()
-        {
-            if (folderBrowserDialog_Open.ShowDialog() == DialogResult.OK)
+            // Configure quick preset tags in the left rail
+            string[] presets = new string[]
             {
-                string save_path = folderBrowserDialog_Open.SelectedPath;
-                string full_path = System.IO.Path.Combine(save_path, textBox_Folder_Name.Text);
+                "C#", ".NET", "SQL", "Python", "React", "TypeScript", "Docker", "AWS", "Git", "Agile"
+            };
 
-                try { Directory.CreateDirectory(full_path); }
-                catch (Exception ex)
+            flowLayoutPanel_Presets.Controls.Clear();
+            for (int i = 0; i < presets.Length; i++)
+            {
+                Button tagBtn = new Button();
+                tagBtn.Text = "+ " + presets[i];
+                tagBtn.Tag = "secondary";
+                tagBtn.AutoSize = true;
+                tagBtn.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+                tagBtn.MinimumSize = new Size(44, 24);
+                tagBtn.Padding = new Padding(6, 1, 6, 1);
+                tagBtn.Margin = new Padding(0, 0, 5, 5);
+                tagBtn.Font = new Font("Segoe UI", 8.0F, FontStyle.Regular);
+                tagBtn.Cursor = Cursors.Hand;
+                tagBtn.TabStop = false;
+                string presetValue = presets[i];
+                tagBtn.Click += delegate(object s, EventArgs e)
                 {
-                    MessageBox.Show
-                        ("Could not create folder: " + ex.Message, "Warning",
-                         MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
+                    if (F_Add_Single_Keyword(presetValue))
+                    {
+                        toastBanner_Main.ShowToast("Added criterion: " + presetValue, "info", 2200);
+                    }
+                    else
+                    {
+                        toastBanner_Main.ShowToast("Criterion already in list: " + presetValue, "warning", 2200);
+                    }
+                };
+                flowLayoutPanel_Presets.Controls.Add(tagBtn);
+            }
 
-                int limit = F_Resume_Limit();
-                for (int i = 0; i < limit; i++)
+            // Wire drag-and-drop across form, left rail, drop zone, and welcome card
+            Control[] dropTargets = new Control[]
+            {
+                this,
+                card_LeftRail,
+                panel_DropZone,
+                card_Welcome,
+                panel_WelcomeInner
+            };
+            for (int i = 0; i < dropTargets.Length; i++)
+            {
+                dropTargets[i].AllowDrop = true;
+                dropTargets[i].DragEnter += F_Workspace_DragEnter;
+                dropTargets[i].DragLeave += F_Workspace_DragLeave;
+                dropTargets[i].DragDrop += F_Workspace_DragDrop;
+            }
+
+            // Configure tooltips for shortcuts and policy hints
+            toolTip_Main.SetToolTip(button_Top_Open, "Open Resume Folder (Ctrl+O)");
+            toolTip_Main.SetToolTip(button_Top_Rank, "Rank Candidates (F5)");
+            toolTip_Main.SetToolTip(button_Top_Ai_Audit, "Run 4-Stage Agentic Audit (Ctrl+E)");
+            toolTip_Main.SetToolTip(button_Top_Compare, "Build Comparison Matrix (Ctrl+M)");
+            toolTip_Main.SetToolTip(button_Top_Settings, "Settings & Session API Key (Ctrl+,)");
+            toolTip_Main.SetToolTip(badge_Skipped_Files, "Click to view skipped PDF details");
+            toolTip_Main.SetToolTip(textBox_Filter_Candidates, "Filter ranked candidates by filename");
+            toolTip_Main.SetToolTip(textBox_Folder_Name, "Safe subfolder name for shortlisted CV export");
+
+            CenterWelcomeCard();
+        }
+
+        private void ApplySettingsToControls()
+        {
+            _isUpdatingControlsFromSettings = true;
+            try
+            {
+                int limit = _appSettings != null ? _appSettings.DefaultCandidateLimit : C_App_Settings.DefaultCandidateLimitValue;
+                if (limit < trackBar_CV_Rank.Minimum)
                 {
-                    string cv_name = dataGridView_Resumes.Rows[i].Cells["Name"].Value.ToString();
-                    string cv_path = Core_Path + "\\" + cv_name;
-
-                    string new_cv_name = (i + 1).ToString() + "_" + cv_name;
-                    string target_path = System.IO.Path.Combine(full_path, new_cv_name);
-
-                    if (!File.Exists(target_path)) { File.Copy(cv_path, target_path); }
+                    limit = trackBar_CV_Rank.Minimum;
                 }
+                else if (limit > trackBar_CV_Rank.Maximum)
+                {
+                    limit = trackBar_CV_Rank.Maximum;
+                }
+                trackBar_CV_Rank.Value = limit;
+                F_Update_Limit_Label();
 
-                MessageBox.Show
-                    ("CVs Saved Successfully.", "Successfully",
-                     MessageBoxButtons.OK, MessageBoxIcon.Information);
+                bool highlightDiff = _appSettings != null ? _appSettings.HighlightMatrixDifferences : true;
+                checkBox_Highlight_Diff.Checked = highlightDiff;
+
+                int compareDefault = Math.Max(2, Math.Min(10, limit));
+                numericUpDown_Compare_Count.Value = compareDefault;
+            }
+            finally
+            {
+                _isUpdatingControlsFromSettings = false;
+            }
+
+            F_Update_Policy_And_Mode_Badges();
+            if (_lastMatrix != null)
+            {
+                F_Apply_Matrix_Cell_Styles();
             }
         }
 
-        // Resets all form elements to initial state
+        private void ApplyThemeAndIcons()
+        {
+            C_Theme.ApplyFormTheme(this);
+
+            // Re-apply DataGridView styling with Score Bar Painter enabled on leaderboard
+            C_Theme.StyleDataGridView(dataGridView_Resumes, true);
+            C_Theme.StyleDataGridView(dataGridView_Matrix, false);
+
+            // Explicit theming for controls not covered by C_Theme recursion
+            tabControl_Workspace.BackColor = C_Theme.CanvasBg;
+            tabControl_Workspace.ForeColor = C_Theme.TextPrimary;
+            tabPage_Ranked.BackColor = C_Theme.CanvasBg;
+            tabPage_Ranked.ForeColor = C_Theme.TextPrimary;
+            tabPage_Agentic.BackColor = C_Theme.CanvasBg;
+            tabPage_Agentic.ForeColor = C_Theme.TextPrimary;
+            tabPage_Matrix.BackColor = C_Theme.CanvasBg;
+            tabPage_Matrix.ForeColor = C_Theme.TextPrimary;
+
+            trackBar_CV_Rank.BackColor = C_Theme.SurfaceCard;
+
+            listBox_Keywords.BackColor = C_Theme.InputBg;
+            listBox_Keywords.ForeColor = C_Theme.TextPrimary;
+            listBox_Mathces_Keywords.BackColor = C_Theme.InputBg;
+            listBox_Mathces_Keywords.ForeColor = C_Theme.TextPrimary;
+            listBox_Mismatched_Keywords.BackColor = C_Theme.InputBg;
+            listBox_Mismatched_Keywords.ForeColor = C_Theme.TextPrimary;
+
+            richTextBox_Agent_Report.BackColor = C_Theme.InputBg;
+            richTextBox_Agent_Report.ForeColor = C_Theme.TextPrimary;
+            richTextBox_Matrix_Inspector.BackColor = C_Theme.InputBg;
+            richTextBox_Matrix_Inspector.ForeColor = C_Theme.TextPrimary;
+
+            // Theme context menus with Zinc renderer
+            C_Zinc_Menu_Renderer renderer = new C_Zinc_Menu_Renderer();
+            contextMenuStrip_File.Renderer = renderer;
+            contextMenuStrip_File.BackColor = C_Theme.SurfaceCard;
+            contextMenuStrip_File.ForeColor = C_Theme.TextPrimary;
+            contextMenuStrip_Account.Renderer = renderer;
+            contextMenuStrip_Account.BackColor = C_Theme.SurfaceCard;
+            contextMenuStrip_Account.ForeColor = C_Theme.TextPrimary;
+            contextMenuStrip_Help.Renderer = renderer;
+            contextMenuStrip_Help.BackColor = C_Theme.SurfaceCard;
+            contextMenuStrip_Help.ForeColor = C_Theme.TextPrimary;
+
+            // Render crisp vector icons for command bar and surfaces
+            F_Set_PictureBox_Vector(pictureBox_Brand_Icon, VectorIconKind.Shield, 22, C_Theme.AccentPrimary);
+            F_Set_PictureBox_Vector(pictureBox_Welcome_Icon, VectorIconKind.Folder, 52, C_Theme.AccentPrimary);
+            F_Set_PictureBox_Vector(pictureBox_Filter_Icon, VectorIconKind.Search, 16, C_Theme.TextMuted);
+
+            F_Set_Button_Vector(button_Top_Open, VectorIconKind.Folder, 15, C_Theme.TextPrimary);
+            F_Set_Button_Vector(button_Top_Rank, VectorIconKind.Search, 15, Color.White);
+            F_Set_Button_Vector(button_Top_Ai_Audit, VectorIconKind.Sparkles, 15, C_Theme.AccentPrimary);
+            F_Set_Button_Vector(button_Top_Compare, VectorIconKind.Matrix, 15, C_Theme.TextPrimary);
+            F_Set_Button_Vector(button_Top_Settings, VectorIconKind.Settings, 15, C_Theme.TextSecondary);
+
+            // Re-apply semantic styles to matrix cells if populated
+            if (_lastMatrix != null)
+            {
+                F_Apply_Matrix_Cell_Styles();
+            }
+
+            // Re-apply podium & audit badge colors
+            badge_Top1.ApplyTheme();
+            badge_Top2.ApplyTheme();
+            badge_Top3.ApplyTheme();
+            badge_Pdf_Count.ApplyTheme();
+            badge_Audit_Decision.ApplyTheme();
+            badge_Audit_Score.ApplyTheme();
+            badge_Audit_Security.ApplyTheme();
+            F_Update_Policy_And_Mode_Badges();
+
+            panel_CommandBar.Invalidate();
+            panel_StatusBar.Invalidate();
+            panel_DropZone.Invalidate();
+            tabControl_Workspace.Invalidate();
+        }
+
+        private static void F_Set_PictureBox_Vector(PictureBox box, VectorIconKind kind, int sizePx, Color color)
+        {
+            if (box == null)
+            {
+                return;
+            }
+            Image old = box.Image;
+            box.Image = C_Vector_Icons.Render(kind, sizePx, color);
+            if (old != null)
+            {
+                old.Dispose();
+            }
+        }
+
+        private static void F_Set_Button_Vector(Button btn, VectorIconKind kind, int sizePx, Color color)
+        {
+            if (btn == null)
+            {
+                return;
+            }
+            Image old = btn.Image;
+            btn.Image = C_Vector_Icons.Render(kind, sizePx, color);
+            if (old != null)
+            {
+                old.Dispose();
+            }
+        }
+
+        private void F_Update_Policy_And_Mode_Badges()
+        {
+            bool ocrEnabled = _appSettings != null && _appSettings.EnableImagePdfOcrFallback;
+            if (ocrEnabled)
+            {
+                badge_Ocr_Policy.SetBadge("OCR: Gemini 3.8", "warning");
+            }
+            else
+            {
+                badge_Ocr_Policy.SetBadge("OCR: Off (Strict ATS)", "neutral");
+            }
+
+            if (_recruiterAgent.IsOnlineMode)
+            {
+                string modeText = "AI: Gemini (" + _recruiterAgent.ActiveModel + ")";
+                badge_Ai_Mode.SetBadge(modeText, "success");
+                label_Agent_Mode.Text = "Mode: Gemini (" + _recruiterAgent.ActiveModel + ")";
+            }
+            else
+            {
+                badge_Ai_Mode.SetBadge("AI: Offline Fallback", "warning");
+                label_Agent_Mode.Text = "Mode: Offline Fallback (No API Key)";
+            }
+        }
+
+        private void CenterWelcomeCard()
+        {
+            if (card_Welcome == null || panel_WelcomeInner == null)
+            {
+                return;
+            }
+            int x = Math.Max(16, (card_Welcome.ClientSize.Width - panel_WelcomeInner.Width) / 2);
+            int y = Math.Max(16, (card_Welcome.ClientSize.Height - panel_WelcomeInner.Height) / 2);
+            panel_WelcomeInner.Location = new Point(x, y);
+        }
+        #endregion
+
+        #region CORE RESUME RANKING & FOLDER LOADING (REGRESSION CONTRACTS PRESERVED)
+        // Calculates the resume display limit from trackBar_CV_Rank
+        private int F_Resume_Limit()
+        {
+            return Math.Max(1, trackBar_CV_Rank.Value);
+        }
+
+        private void F_Update_Limit_Label()
+        {
+            int limit = F_Resume_Limit();
+            label_Limit_Value.Text = "Top " + limit.ToString(CultureInfo.InvariantCulture) + " CVs";
+        }
+
+        // Opens a folder of PDF resumes (preserved exact reflection signature for tests/resume-matching.cs)
+        private bool F_Open_Resume_Folder(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
+            {
+                return false;
+            }
+
+            List<string> resumes = new DirectoryInfo(path).EnumerateFiles()
+                .Where(file => file.Extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase))
+                .Select(file => file.Name)
+                .ToList();
+
+            if (resumes.Count == 0)
+            {
+                return false;
+            }
+
+            Core_Path = Path.GetFullPath(path);
+            Resume_Names = resumes;
+            Data_Table = null;
+            No_Keywords_Table = null;
+            _lastAgentReport = null;
+            _lastMatrix = null;
+            _lastUnreadableFiles.Clear();
+            _lastFilesWithoutText.Clear();
+            _lastOcrFiles.Clear();
+
+            badge_Skipped_Files.Visible = false;
+            dataGridView_Resumes.DataSource = null;
+            textBox_Filter_Candidates.Text = string.Empty;
+            label_Filter_Count.Text = "0 shown";
+
+            richTextBox_Agent_Report.Text = string.Empty;
+            badge_Audit_Decision.SetBadge("Not Evaluated", "neutral");
+            badge_Audit_Score.SetBadge("— / 100", "neutral");
+            badge_Audit_Security.Visible = false;
+            label_Audit_Selected_Cv.Text = "Candidate: " + Path.GetFileNameWithoutExtension(resumes[0]);
+            button_Agentic_Evaluate.Enabled = false;
+            button_Export_Agent_Report.Enabled = false;
+
+            dataGridView_Matrix.Columns.Clear();
+            dataGridView_Matrix.Rows.Clear();
+            button_Export_Matrix_Html.Enabled = false;
+            button_Export_Matrix_Pdf.Enabled = false;
+            label_Matrix_Summary.Text = "Ready to compare up to " + resumes.Count.ToString(CultureInfo.InvariantCulture) + " PDF(s)";
+            richTextBox_Matrix_Inspector.Text = "Click Build Matrix to run multi-candidate rubric comparison.";
+
+            string folderDisplay = Path.GetFileName(Core_Path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            if (string.IsNullOrWhiteSpace(folderDisplay))
+            {
+                folderDisplay = Core_Path;
+            }
+
+            label_Folder_Path.Text = Core_Path;
+            badge_Pdf_Count.SetBadge(resumes.Count.ToString(CultureInfo.InvariantCulture) + " PDFs", "accent");
+            label_Folder_Summary.Text = folderDisplay + " (" + resumes.Count.ToString(CultureInfo.InvariantCulture) + " PDFs)";
+            label_Status_Message.Text = "Loaded " + resumes.Count.ToString(CultureInfo.InvariantCulture) + " PDF resume(s) from " + Core_Path;
+
+            // Reset KPI and podium before ranking
+            label_Checked_CVs_Num.Text = resumes.Count.ToString(CultureInfo.InvariantCulture);
+            label_Eliminated_CVs_Num.Text = "0";
+            label_Mismatched_Keywords_Num.Text = "0";
+            label_Top_Score_Num.Text = "—";
+            label_Top_Candidate_Sub.Text = "Ready to rank";
+            F_Change_Top_Cvs_Score();
+
+            card_Welcome.Visible = false;
+            tlp_Ranked_Workspace.Visible = true;
+            button_Sort.Enabled = true;
+            button_Top_Rank.Enabled = true;
+            button_Build_Matrix.Enabled = true;
+            button_Top_Compare.Enabled = true;
+
+            toastBanner_Main.ShowToast(
+                "Loaded " + resumes.Count.ToString(CultureInfo.InvariantCulture) + " PDF resume(s). Add criteria and press F5 to rank.",
+                "info",
+                3500);
+
+            return true;
+        }
+
+        // Adds one or more comma/semicolon/newline-delimited keywords with case-insensitive deduplication
+        // (preserved exact reflection signature for tests/resume-matching.cs)
+        private void F_Keywords_Add(object p_sender, EventArgs p_e)
+        {
+            string raw = textBox_Keyword.Text;
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return;
+            }
+
+            string[] tokens = raw.Split(new char[] { ',', ';', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            int addedCount = 0;
+            for (int i = 0; i < tokens.Length; i++)
+            {
+                if (F_Add_Single_Keyword(tokens[i]))
+                {
+                    addedCount++;
+                }
+            }
+
+            textBox_Keyword.Text = string.Empty;
+            F_Update_Keywords_Ui_State();
+
+            if (addedCount > 1)
+            {
+                toastBanner_Main.ShowToast("Added " + addedCount.ToString(CultureInfo.InvariantCulture) + " screening criteria.", "info", 2500);
+            }
+        }
+
+        private bool F_Add_Single_Keyword(string candidateToken)
+        {
+            if (string.IsNullOrWhiteSpace(candidateToken))
+            {
+                return false;
+            }
+
+            string trimmed = candidateToken.Trim();
+            for (int i = 0; i < listBox_Keywords.Items.Count; i++)
+            {
+                string existing = listBox_Keywords.Items[i] != null ? listBox_Keywords.Items[i].ToString() : string.Empty;
+                if (string.Equals(existing, trimmed, StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+            }
+
+            listBox_Keywords.Items.Add(trimmed);
+            F_Update_Keywords_Ui_State();
+            return true;
+        }
+
+        private void F_Update_Keywords_Ui_State()
+        {
+            int count = listBox_Keywords.Items.Count;
+            label_Keywords_Count.Text = count.ToString(CultureInfo.InvariantCulture) + (count == 1 ? " criterion" : " criteria");
+            button_Delete.Enabled = count > 0 && listBox_Keywords.SelectedItems.Count > 0;
+            button_Clear_Keywords.Enabled = count > 0;
+        }
+
+        private List<string> F_Criteria()
+        {
+            List<string> criteria = new List<string>();
+            for (int i = 0; i < listBox_Keywords.Items.Count; i++)
+            {
+                object item = listBox_Keywords.Items[i];
+                if (item != null)
+                {
+                    string text = item.ToString().Trim();
+                    if (!string.IsNullOrWhiteSpace(text))
+                    {
+                        criteria.Add(text);
+                    }
+                }
+            }
+
+            if (radioButton_True.Checked)
+            {
+                criteria.Add("university");
+            }
+            return criteria;
+        }
+
+        // Executes CV sorting and analysis pipeline (preserved exact reflection signature for tests/resume-matching.cs)
+        private void F_Button_Sort_Click(object p_sender, EventArgs p_e)
+        {
+            if (string.IsNullOrWhiteSpace(Core_Path) || Resume_Names == null || Resume_Names.Count == 0)
+            {
+                progressBar_Main.Value = 0;
+                toastBanner_Main.ShowToast("Open a folder containing PDF resumes first.", "warning", 4000);
+                return;
+            }
+
+            F_Progress_Step(1);
+            bool allowOcr = _appSettings != null && _appSettings.EnableImagePdfOcrFallback;
+            C_Analysis_Batch batch = C_Resume.F_Get_Result(Core_Path, Resume_Names, F_Criteria(), allowOcr, null);
+            if (!batch.HasCriteria)
+            {
+                progressBar_Main.Value = 0;
+                toastBanner_Main.ShowToast("Enter at least one searchable criterion before ranking.", "warning", 4500);
+                return;
+            }
+
+            _lastUnreadableFiles.Clear();
+            _lastUnreadableFiles.AddRange(batch.UnreadableFiles);
+            _lastFilesWithoutText.Clear();
+            _lastFilesWithoutText.AddRange(batch.FilesWithoutText);
+            _lastOcrFiles.Clear();
+            _lastOcrFiles.AddRange(batch.OcrExtractedFiles);
+
+            F_Progress_Step(2);
+            int limit = F_Resume_Limit();
+            Data_Table = C_Query_Resume.F_Select_Resumes(limit);
+
+            F_Progress_Step(3);
+            No_Keywords_Table = Data_Table.Copy();
+            if (No_Keywords_Table.Columns.Contains("Keywords"))
+            {
+                No_Keywords_Table.Columns.Remove("Keywords");
+            }
+
+            F_Progress_Step(4);
+            F_Apply_Candidate_Filter();
+            F_Change_Top_Cvs_Score();
+
+            bool hasRankedRows = Data_Table != null && Data_Table.Rows.Count > 0;
+            button_Agentic_Evaluate.Enabled = hasRankedRows;
+            button_Go_Ai_Audit.Enabled = hasRankedRows;
+            button_Top_Ai_Audit.Enabled = hasRankedRows;
+
+            F_Progress_Step(5);
+            int resumeNum = C_Query_Resume.F_Select_Resume_Count();
+            label_Checked_CVs_Num.Text = resumeNum.ToString(CultureInfo.InvariantCulture);
+
+            F_Progress_Step(6);
+            int eliminated = limit < resumeNum ? (resumeNum - limit) : 0;
+            label_Eliminated_CVs_Num.Text = eliminated.ToString(CultureInfo.InvariantCulture);
+
+            F_Progress_Step(7);
+            listBox_Mismatched_Keywords.DataSource = batch.MissingCriteria;
+            label_Mismatched_Keywords_Num.Text = batch.MissingCriteria.Count.ToString(CultureInfo.InvariantCulture);
+
+            if (hasRankedRows)
+            {
+                label_Top_Score_Num.Text = Data_Table.Rows[0]["Score"].ToString() + "%";
+                label_Top_Candidate_Sub.Text = Data_Table.Rows[0]["Name"].ToString();
+            }
+            else
+            {
+                label_Top_Score_Num.Text = "—";
+                label_Top_Candidate_Sub.Text = "No text-readable CVs matched";
+            }
+
+            F_Progress_Step(8);
+            card_Welcome.Visible = false;
+            tlp_Ranked_Workspace.Visible = true;
+            tabControl_Workspace.SelectedTab = tabPage_Ranked;
+
+            // Non-blocking warning toast + badge for unreadable / image-only PDFs (NEVER modal MessageBox)
+            int skippedCount = batch.UnreadableFiles.Count + batch.FilesWithoutText.Count;
+            if (skippedCount > 0)
+            {
+                badge_Skipped_Files.SetBadge("Skipped: " + skippedCount.ToString(CultureInfo.InvariantCulture), "warning");
+                badge_Skipped_Files.Visible = true;
+
+                string warningSummary = string.Format(
+                    CultureInfo.InvariantCulture,
+                    "Ranked {0} CV(s). Skipped {1} unreadable and {2} image-only PDF(s){3}. Click 'Skipped' badge for names.",
+                    resumeNum,
+                    batch.UnreadableFiles.Count,
+                    batch.FilesWithoutText.Count,
+                    allowOcr ? string.Empty : " (OCR off)");
+                toastBanner_Main.ShowToast(warningSummary, "warning", 6500);
+                label_Status_Message.Text = warningSummary;
+            }
+            else
+            {
+                badge_Skipped_Files.Visible = false;
+                string okSummary = string.Format(
+                    CultureInfo.InvariantCulture,
+                    "Ranked {0} candidate(s) successfully{1}.",
+                    resumeNum,
+                    batch.OcrExtractedFiles.Count > 0
+                        ? " (" + batch.OcrExtractedFiles.Count.ToString(CultureInfo.InvariantCulture) + " via Gemini OCR)"
+                        : string.Empty);
+                toastBanner_Main.ShowToast(okSummary, "success", 3800);
+                label_Status_Message.Text = okSummary;
+            }
+
+            F_Progress_Step(10);
+        }
+
+        private void F_Apply_Candidate_Filter()
+        {
+            if (No_Keywords_Table == null)
+            {
+                dataGridView_Resumes.DataSource = null;
+                label_Filter_Count.Text = "0 shown";
+                button_Clear_Filter.Enabled = false;
+                return;
+            }
+
+            string query = (textBox_Filter_Candidates.Text ?? string.Empty).Trim();
+            button_Clear_Filter.Enabled = query.Length > 0;
+
+            DataTable tableToBind;
+            if (string.IsNullOrEmpty(query))
+            {
+                tableToBind = No_Keywords_Table;
+            }
+            else
+            {
+                DataView view = new DataView(No_Keywords_Table);
+                string escaped = EscapeRowFilterLikeValue(query);
+                view.RowFilter = string.Format(CultureInfo.InvariantCulture, "Name LIKE '%{0}%'", escaped);
+                tableToBind = view.ToTable();
+            }
+
+            // Guarantee DataSource is ALWAYS System.Data.DataTable with Name and Score (int) columns
+            dataGridView_Resumes.DataSource = tableToBind;
+            label_Filter_Count.Text = string.Format(
+                CultureInfo.InvariantCulture,
+                "{0} of {1}",
+                tableToBind.Rows.Count,
+                No_Keywords_Table.Rows.Count);
+        }
+
+        private static string EscapeRowFilterLikeValue(string input)
+        {
+            StringBuilder sb = new StringBuilder(input.Length + 8);
+            for (int i = 0; i < input.Length; i++)
+            {
+                char c = input[i];
+                if (c == '\'' )
+                {
+                    sb.Append("''");
+                }
+                else if (c == '[' || c == ']' || c == '*' || c == '%')
+                {
+                    sb.Append('[').Append(c).Append(']');
+                }
+                else
+                {
+                    sb.Append(c);
+                }
+            }
+            return sb.ToString();
+        }
+
+        private void F_Change_Top_Cvs_Score()
+        {
+            Label[] scoreLabels = new Label[] { label_CV1_Score, label_CV2_Score, label_CV3_Score };
+            Label[] nameLabels = new Label[] { label_CV1_Name, label_CV2_Name, label_CV3_Name };
+            Button[] openButtons = new Button[] { button_CV1_Open, button_CV2_Open, button_CV3_Open };
+
+            int rowCount = Data_Table == null ? 0 : Data_Table.Rows.Count;
+            for (int i = 0; i < scoreLabels.Length; i++)
+            {
+                bool active = i < rowCount;
+                openButtons[i].Enabled = active;
+                if (active)
+                {
+                    string name = Data_Table.Rows[i]["Name"] != null ? Data_Table.Rows[i]["Name"].ToString() : "—";
+                    string score = Data_Table.Rows[i]["Score"] != null ? Data_Table.Rows[i]["Score"].ToString() : "0";
+                    scoreLabels[i].Text = "Score: " + score + "%";
+                    nameLabels[i].Text = name;
+                }
+                else
+                {
+                    scoreLabels[i].Text = "Score: —";
+                    nameLabels[i].Text = "—";
+                }
+            }
+        }
+        #endregion
+
+        #region FILE SAVING & SAFE PDF LAUNCHING
+        // Copies top-ranked CVs to a user-selected directory safely using C_Path_Guard
+        private void F_Save_Result()
+        {
+            if (Data_Table == null || Data_Table.Rows.Count == 0 || string.IsNullOrWhiteSpace(Core_Path))
+            {
+                toastBanner_Main.ShowToast("No ranked CVs are available to save.", "warning", 3500);
+                return;
+            }
+
+            if (!C_Path_Guard.IsSafeSubfolderName(textBox_Folder_Name.Text))
+            {
+                toastBanner_Main.ShowToast("Enter a valid subfolder name before saving.", "warning", 3500);
+                return;
+            }
+
+            if (folderBrowserDialog_Open.ShowDialog(this) == DialogResult.OK)
+            {
+                string savePath = folderBrowserDialog_Open.SelectedPath;
+                string fullPath;
+                try
+                {
+                    fullPath = C_Path_Guard.ResolveSafeDirectory(savePath, textBox_Folder_Name.Text.Trim());
+                    Directory.CreateDirectory(fullPath);
+                }
+                catch (Exception ex)
+                {
+                    C_App.F_Log_Error("F_Save_Result", ex);
+                    toastBanner_Main.ShowToast("Could not create folder: " + ex.Message, "error", 5000);
+                    return;
+                }
+
+                string fullPrefix = Path.GetFullPath(fullPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                    + Path.DirectorySeparatorChar;
+                int limit = Data_Table.Rows.Count;
+                int copiedCount = 0;
+
+                for (int i = 0; i < limit; i++)
+                {
+                    string cvName = Data_Table.Rows[i]["Name"] != null ? Data_Table.Rows[i]["Name"].ToString() : null;
+                    if (string.IsNullOrWhiteSpace(cvName))
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        string cvPath = C_Path_Guard.ResolveSafePdfFile(Core_Path, cvName);
+                        string safeFileName = Path.GetFileName(cvPath);
+                        string newCvName = (i + 1).ToString(CultureInfo.InvariantCulture) + "_" + safeFileName;
+                        string targetPath = Path.GetFullPath(Path.Combine(fullPath, newCvName));
+
+                        if (!targetPath.StartsWith(fullPrefix, StringComparison.OrdinalIgnoreCase))
+                        {
+                            continue;
+                        }
+
+                        if (!File.Exists(targetPath))
+                        {
+                            File.Copy(cvPath, targetPath);
+                            copiedCount++;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        C_App.F_Log_Error("F_Save_Result.Copy", ex);
+                    }
+                }
+
+                toastBanner_Main.ShowToast(
+                    "Saved " + copiedCount.ToString(CultureInfo.InvariantCulture) + " ranked CV(s) to " + fullPath,
+                    "success",
+                    5000);
+            }
+        }
+
+        // Safely resolves and opens a PDF resume inside Core_Path
+        private void F_Open_Pdf_Safely(string p_cv_name)
+        {
+            if (string.IsNullOrWhiteSpace(Core_Path) || string.IsNullOrWhiteSpace(p_cv_name))
+            {
+                toastBanner_Main.ShowToast("No valid resume file is selected.", "warning", 3500);
+                return;
+            }
+
+            try
+            {
+                string safePdfPath = C_Path_Guard.ResolveSafePdfFile(Core_Path, p_cv_name);
+                Process.Start(new ProcessStartInfo(safePdfPath) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                C_App.F_Log_Error("F_Open_Pdf_Safely", ex);
+                toastBanner_Main.ShowToast("Could not open the PDF file safely: " + ex.Message, "error", 5000);
+            }
+        }
+
+        private void F_Open_Ranked_Cv(int p_rank_index)
+        {
+            if (Data_Table == null || p_rank_index < 0 || p_rank_index >= Data_Table.Rows.Count)
+            {
+                toastBanner_Main.ShowToast("Selected resume rank is out of range.", "warning", 3500);
+                return;
+            }
+
+            object nameValue = Data_Table.Rows[p_rank_index]["Name"];
+            string cvName = nameValue != null ? nameValue.ToString() : null;
+            F_Open_Pdf_Safely(cvName);
+        }
+
+        private string F_Resolve_Target_Cv_Name()
+        {
+            if (dataGridView_Resumes.SelectedRows.Count > 0
+                && dataGridView_Resumes.SelectedRows[0].Cells["Name"] != null
+                && dataGridView_Resumes.SelectedRows[0].Cells["Name"].Value != null)
+            {
+                return dataGridView_Resumes.SelectedRows[0].Cells["Name"].Value.ToString();
+            }
+
+            if (Data_Table != null && Data_Table.Rows.Count > 0 && Data_Table.Rows[0]["Name"] != null)
+            {
+                return Data_Table.Rows[0]["Name"].ToString();
+            }
+
+            if (Resume_Names != null && Resume_Names.Count > 0)
+            {
+                return Resume_Names[0];
+            }
+
+            return null;
+        }
+        #endregion
+
+        #region TAB 2: AGENTIC GEMINI 3.8 AUDIT
+        private async void F_Button_Agentic_Evaluate_Click(object p_sender, EventArgs p_e)
+        {
+            string cvName = F_Resolve_Target_Cv_Name();
+            if (string.IsNullOrWhiteSpace(Core_Path) || string.IsNullOrWhiteSpace(cvName))
+            {
+                toastBanner_Main.ShowToast("Please open a resume folder and select a candidate PDF first.", "warning", 4000);
+                return;
+            }
+
+            if (_agentCts != null)
+            {
+                _agentCts.Cancel();
+                _agentCts.Dispose();
+            }
+            _agentCts = new CancellationTokenSource();
+            CancellationToken token = _agentCts.Token;
+
+            button_Agentic_Evaluate.Enabled = false;
+            button_Cancel_Agentic.Enabled = true;
+            button_Export_Agent_Report.Enabled = false;
+            label_Audit_Selected_Cv.Text = "Candidate: " + Path.GetFileNameWithoutExtension(cvName);
+            badge_Audit_Decision.SetBadge("Evaluating...", "info");
+            badge_Audit_Score.SetBadge("...", "neutral");
+            badge_Audit_Security.Visible = false;
+
+            string previousStatus = label_Status_Message.Text;
+            label_Status_Message.Text = "Running 4-stage Agentic Audit on " + cvName + "...";
+            F_Progress_Step(4);
+
+            try
+            {
+                string safePdfPath = C_Path_Guard.ResolveSafePdfFile(Core_Path, cvName);
+                string jobDescription = textBox_Job_Description.Text;
+                List<string> criteria = F_Criteria();
+                bool allowOcr = _appSettings != null && _appSettings.EnableImagePdfOcrFallback;
+
+                CandidateEvaluationReport report = await Task.Run(async delegate()
+                {
+                    bool usedOcr = false;
+                    string rawText = await _recruiterAgent.ExtractResumeTextWithPolicyAsync(
+                        safePdfPath,
+                        allowOcr,
+                        delegate(bool ocrFlag) { usedOcr = ocrFlag; },
+                        token).ConfigureAwait(false);
+
+                    CandidateEvaluationReport eval = await _recruiterAgent.EvaluateCandidateAsync(
+                        cvName,
+                        rawText,
+                        jobDescription,
+                        criteria,
+                        token).ConfigureAwait(false);
+                    eval.UsedOcrFallback = usedOcr;
+                    return eval;
+                }, token);
+
+                _lastAgentReport = report;
+                label_Agent_Mode.Text = "Mode: " + report.EvaluationMode;
+                richTextBox_Agent_Report.Text = report.ExportMarkdownReport();
+
+                badge_Audit_Decision.SetBadge(report.Decision ?? "Reject", F_Get_Decision_Tone(report.Decision));
+                badge_Audit_Score.SetBadge(report.Score.ToString(CultureInfo.InvariantCulture) + " / 100", F_Get_Score_Tone(report.Score));
+
+                if (report.InjectionDetected)
+                {
+                    badge_Audit_Security.SetBadge("Injection Flagged", "danger");
+                    badge_Audit_Security.Visible = true;
+                }
+                else if (report.IsImageOnlyPdfSkipped)
+                {
+                    badge_Audit_Security.SetBadge("Image-Only PDF Skipped", "danger");
+                    badge_Audit_Security.Visible = true;
+                }
+                else if (report.UsedOcrFallback)
+                {
+                    badge_Audit_Security.SetBadge("OCR Fallback Used", "warning");
+                    badge_Audit_Security.Visible = true;
+                }
+                else
+                {
+                    badge_Audit_Security.SetBadge("Verbatim Verified", "success");
+                    badge_Audit_Security.Visible = true;
+                }
+
+                button_Export_Agent_Report.Enabled = true;
+                string doneMsg = string.Format(
+                    CultureInfo.InvariantCulture,
+                    "Agentic Audit finished for {0}: {1}/100 ({2}).",
+                    cvName,
+                    report.Score,
+                    report.Decision);
+                label_Status_Message.Text = doneMsg;
+                toastBanner_Main.ShowToast(doneMsg, report.IsImageOnlyPdfSkipped ? "warning" : "success", 4500);
+            }
+            catch (OperationCanceledException)
+            {
+                badge_Audit_Decision.SetBadge("Canceled", "neutral");
+                label_Status_Message.Text = previousStatus;
+                toastBanner_Main.ShowToast("Agentic Audit was canceled.", "info", 3000);
+            }
+            catch (Exception ex)
+            {
+                C_App.F_Log_Error("F_Button_Agentic_Evaluate_Click", ex);
+                badge_Audit_Decision.SetBadge("Error", "danger");
+                label_Status_Message.Text = previousStatus;
+                toastBanner_Main.ShowToast("Agentic evaluation failed: " + ex.Message, "error", 5500);
+            }
+            finally
+            {
+                progressBar_Main.Value = 0;
+                button_Cancel_Agentic.Enabled = false;
+                button_Agentic_Evaluate.Enabled = !string.IsNullOrWhiteSpace(Core_Path) && Resume_Names.Count > 0;
+            }
+        }
+
+        private void F_Button_Cancel_Agentic_Click(object p_sender, EventArgs p_e)
+        {
+            if (_agentCts != null && !_agentCts.IsCancellationRequested)
+            {
+                _agentCts.Cancel();
+                button_Cancel_Agentic.Enabled = false;
+                label_Status_Message.Text = "Canceling Agentic Audit...";
+            }
+        }
+
+        private void F_Button_Export_Agent_Report_Click(object p_sender, EventArgs p_e)
+        {
+            if (_lastAgentReport == null)
+            {
+                toastBanner_Main.ShowToast("Run an Agentic Audit first before exporting.", "warning", 3500);
+                return;
+            }
+
+            string rawName = _lastAgentReport.CandidateName ?? "candidate";
+            string baseName = Path.GetFileNameWithoutExtension(rawName);
+            string safeBaseName = F_Sanitize_Filename(baseName, "candidate");
+
+            saveFileDialog_Agent_Report.Filter =
+                "HTML5 Scorecard (*.html)|*.html|PDF Hiring Report (*.pdf)|*.pdf|Markdown Report (*.md)|*.md|JSON Report (*.json)|*.json";
+            saveFileDialog_Agent_Report.FileName = safeBaseName + "_agent_report";
+
+            if (saveFileDialog_Agent_Report.ShowDialog(this) == DialogResult.OK)
+            {
+                try
+                {
+                    string targetPath = saveFileDialog_Agent_Report.FileName;
+                    string ext = (Path.GetExtension(targetPath) ?? string.Empty).ToLowerInvariant();
+                    if (ext == ".html" || ext == ".htm")
+                    {
+                        string html = C_Scorecard_Exporter.ExportSingleCandidateHtml(_lastAgentReport);
+                        File.WriteAllText(targetPath, html, new UTF8Encoding(false));
+                    }
+                    else if (ext == ".pdf")
+                    {
+                        C_Scorecard_Exporter.ExportSingleCandidatePdf(_lastAgentReport, targetPath);
+                    }
+                    else if (ext == ".json")
+                    {
+                        File.WriteAllText(targetPath, _lastAgentReport.ExportJsonReport(), new UTF8Encoding(false));
+                    }
+                    else
+                    {
+                        File.WriteAllText(targetPath, _lastAgentReport.ExportMarkdownReport(), new UTF8Encoding(false));
+                    }
+
+                    toastBanner_Main.ShowToast("Exported evaluation scorecard: " + Path.GetFileName(targetPath), "success", 4000);
+                }
+                catch (Exception ex)
+                {
+                    C_App.F_Log_Error("F_Button_Export_Agent_Report_Click", ex);
+                    toastBanner_Main.ShowToast("Could not export report: " + ex.Message, "error", 5500);
+                }
+            }
+        }
+        #endregion
+
+        #region TAB 3: COMPARISON MATRIX & SCORECARD
+        private async void F_Button_Build_Matrix_Click(object p_sender, EventArgs p_e)
+        {
+            if (string.IsNullOrWhiteSpace(Core_Path) || Resume_Names == null || Resume_Names.Count == 0)
+            {
+                toastBanner_Main.ShowToast("Open a resume folder first before building a comparison matrix.", "warning", 4000);
+                return;
+            }
+
+            int requestedCount = (int)numericUpDown_Compare_Count.Value;
+            List<string> targetFiles = new List<string>();
+            if (Data_Table != null && Data_Table.Rows.Count > 0)
+            {
+                for (int i = 0; i < Data_Table.Rows.Count && targetFiles.Count < requestedCount; i++)
+                {
+                    object nameObj = Data_Table.Rows[i]["Name"];
+                    if (nameObj != null)
+                    {
+                        string fileName = nameObj.ToString();
+                        if (!string.IsNullOrWhiteSpace(fileName) && !targetFiles.Contains(fileName))
+                        {
+                            targetFiles.Add(fileName);
+                        }
+                    }
+                }
+            }
+            else
+            {
+                for (int i = 0; i < Resume_Names.Count && targetFiles.Count < requestedCount; i++)
+                {
+                    targetFiles.Add(Resume_Names[i]);
+                }
+            }
+
+            if (targetFiles.Count == 0)
+            {
+                toastBanner_Main.ShowToast("No candidate PDFs are available to compare.", "warning", 3500);
+                return;
+            }
+
+            if (_matrixCts != null)
+            {
+                _matrixCts.Cancel();
+                _matrixCts.Dispose();
+            }
+            _matrixCts = new CancellationTokenSource();
+            CancellationToken token = _matrixCts.Token;
+
+            button_Build_Matrix.Enabled = false;
+            button_Cancel_Matrix.Enabled = true;
+            button_Export_Matrix_Html.Enabled = false;
+            button_Export_Matrix_Pdf.Enabled = false;
+            label_Matrix_Progress.Text = "Starting batch evaluation...";
+            label_Status_Message.Text = "Building comparison matrix for " + targetFiles.Count.ToString(CultureInfo.InvariantCulture) + " candidate(s)...";
+            progressBar_Main.Value = 5;
+
+            try
+            {
+                string jobDescription = textBox_Job_Description.Text;
+                List<string> criteria = F_Criteria();
+                bool allowOcr = _appSettings != null && _appSettings.EnableImagePdfOcrFallback;
+
+                IProgress<BatchEvaluationProgress> progress = new Progress<BatchEvaluationProgress>(delegate(BatchEvaluationProgress p)
+                {
+                    if (IsDisposed || Disposing || p == null)
+                    {
+                        return;
+                    }
+                    int total = Math.Max(1, p.TotalCount);
+                    int pct = Math.Max(5, Math.Min(100, (int)Math.Round(100.0 * p.CompletedCount / total)));
+                    progressBar_Main.Value = pct;
+                    label_Matrix_Progress.Text = string.Format(
+                        CultureInfo.InvariantCulture,
+                        "{0}/{1}: {2}",
+                        p.CompletedCount,
+                        p.TotalCount,
+                        p.CurrentCandidate ?? string.Empty);
+                });
+
+                CandidateComparisonMatrix matrix = await C_Candidate_Comparison.EvaluateBatchAsync(
+                    _recruiterAgent,
+                    Core_Path,
+                    targetFiles,
+                    jobDescription,
+                    criteria,
+                    allowOcr,
+                    progress,
+                    token);
+
+                _lastMatrix = matrix;
+                F_Populate_Matrix_Grid();
+                F_Apply_Matrix_Cell_Styles();
+
+                button_Export_Matrix_Html.Enabled = true;
+                button_Export_Matrix_Pdf.Enabled = true;
+
+                int diffCount = matrix.Rows.Count(r => r != null && r.HasDifference);
+                int skippedPdfCount = matrix.Candidates.Count(c => c != null && c.IsImageOnlyPdfSkipped);
+
+                label_Matrix_Progress.Text = "Completed (" + matrix.Candidates.Count.ToString(CultureInfo.InvariantCulture) + " candidates)";
+                label_Matrix_Summary.Text = string.Format(
+                    CultureInfo.InvariantCulture,
+                    "{0} candidates · {1} criteria · {2} differing",
+                    matrix.Candidates.Count,
+                    matrix.Rows.Count,
+                    diffCount);
+
+                if (dataGridView_Matrix.Rows.Count > 0 && dataGridView_Matrix.Columns.Count > 2)
+                {
+                    dataGridView_Matrix.CurrentCell = dataGridView_Matrix.Rows[0].Cells[2];
+                    F_Inspect_Matrix_Cell(0, 2);
+                }
+
+                if (skippedPdfCount > 0)
+                {
+                    toastBanner_Main.ShowToast(
+                        "Matrix built (" + skippedPdfCount.ToString(CultureInfo.InvariantCulture) + " image-only PDF skipped; OCR off).",
+                        "warning",
+                        5000);
+                }
+                else
+                {
+                    toastBanner_Main.ShowToast(
+                        "Comparison matrix ready for " + matrix.Candidates.Count.ToString(CultureInfo.InvariantCulture) + " candidate(s).",
+                        "success",
+                        4000);
+                }
+                label_Status_Message.Text = label_Matrix_Summary.Text;
+            }
+            catch (OperationCanceledException)
+            {
+                label_Matrix_Progress.Text = "Canceled";
+                label_Status_Message.Text = "Comparison matrix canceled.";
+                toastBanner_Main.ShowToast("Comparison matrix evaluation was canceled.", "info", 3000);
+            }
+            catch (Exception ex)
+            {
+                C_App.F_Log_Error("F_Button_Build_Matrix_Click", ex);
+                label_Matrix_Progress.Text = "Failed";
+                toastBanner_Main.ShowToast("Comparison matrix failed: " + ex.Message, "error", 5500);
+            }
+            finally
+            {
+                progressBar_Main.Value = 0;
+                button_Cancel_Matrix.Enabled = false;
+                button_Build_Matrix.Enabled = !string.IsNullOrWhiteSpace(Core_Path) && Resume_Names.Count > 0;
+            }
+        }
+
+        private void F_Button_Cancel_Matrix_Click(object p_sender, EventArgs p_e)
+        {
+            if (_matrixCts != null && !_matrixCts.IsCancellationRequested)
+            {
+                _matrixCts.Cancel();
+                button_Cancel_Matrix.Enabled = false;
+                label_Matrix_Progress.Text = "Canceling...";
+            }
+        }
+
+        private void F_Populate_Matrix_Grid()
+        {
+            dataGridView_Matrix.Columns.Clear();
+            dataGridView_Matrix.Rows.Clear();
+
+            if (_lastMatrix == null)
+            {
+                return;
+            }
+
+            DataGridViewTextBoxColumn critCol = new DataGridViewTextBoxColumn();
+            critCol.Name = "col_Criterion";
+            critCol.HeaderText = "Criterion";
+            critCol.SortMode = DataGridViewColumnSortMode.NotSortable;
+            critCol.FillWeight = 130f;
+            dataGridView_Matrix.Columns.Add(critCol);
+
+            DataGridViewTextBoxColumn weightCol = new DataGridViewTextBoxColumn();
+            weightCol.Name = "col_Weight";
+            weightCol.HeaderText = "Weight";
+            weightCol.SortMode = DataGridViewColumnSortMode.NotSortable;
+            weightCol.FillWeight = 65f;
+            dataGridView_Matrix.Columns.Add(weightCol);
+
+            List<CandidateEvaluationReport> candidates = _lastMatrix.Candidates ?? new List<CandidateEvaluationReport>();
+            for (int c = 0; c < candidates.Count; c++)
+            {
+                CandidateEvaluationReport cand = candidates[c];
+                DataGridViewTextBoxColumn candCol = new DataGridViewTextBoxColumn();
+                candCol.Name = "col_Candidate_" + c.ToString(CultureInfo.InvariantCulture);
+                candCol.HeaderText = string.Format(
+                    CultureInfo.InvariantCulture,
+                    "{0} ({1}/100 · {2})",
+                    cand.CandidateName ?? "Candidate",
+                    cand.Score,
+                    cand.Decision ?? "Reject");
+                candCol.SortMode = DataGridViewColumnSortMode.NotSortable;
+                candCol.FillWeight = 100f;
+                dataGridView_Matrix.Columns.Add(candCol);
+            }
+
+            List<CriterionMatrixRow> rows = _lastMatrix.Rows ?? new List<CriterionMatrixRow>();
+            for (int r = 0; r < rows.Count; r++)
+            {
+                CriterionMatrixRow row = rows[r];
+                int gridRowIdx = dataGridView_Matrix.Rows.Add();
+                DataGridViewRow gridRow = dataGridView_Matrix.Rows[gridRowIdx];
+                gridRow.Tag = row;
+
+                gridRow.Cells[0].Value = row.CriterionName ?? string.Empty;
+                gridRow.Cells[1].Value = row.Weight.ToString(CultureInfo.InvariantCulture) + "%"
+                    + (row.IsMandatory ? " · Mandatory" : string.Empty);
+
+                for (int c = 0; c < candidates.Count; c++)
+                {
+                    CandidateMatrixCell cell = (row.Cells != null && c < row.Cells.Count) ? row.Cells[c] : null;
+                    DataGridViewCell gridCell = gridRow.Cells[c + 2];
+                    gridCell.Tag = cell;
+                    gridCell.Value = F_Format_Matrix_Cell_Text(cell);
+                }
+            }
+        }
+
+        private static string F_Format_Matrix_Cell_Text(CandidateMatrixCell cell)
+        {
+            if (cell == null)
+            {
+                return "Missing";
+            }
+
+            string status = cell.Status ?? "Missing";
+            if (string.Equals(status, "Skipped", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Skipped (Image PDF)";
+            }
+            if (string.Equals(status, "Missing", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Missing";
+            }
+            return status + (cell.QuoteVerified ? " [Verified]" : " [Unverified]");
+        }
+
+        private void F_Apply_Matrix_Cell_Styles()
+        {
+            if (_lastMatrix == null || dataGridView_Matrix.Rows.Count == 0)
+            {
+                return;
+            }
+
+            bool highlightDiff = checkBox_Highlight_Diff.Checked;
+            for (int r = 0; r < dataGridView_Matrix.Rows.Count; r++)
+            {
+                DataGridViewRow gridRow = dataGridView_Matrix.Rows[r];
+                CriterionMatrixRow modelRow = gridRow.Tag as CriterionMatrixRow;
+                bool isDiff = highlightDiff && modelRow != null && modelRow.HasDifference;
+
+                Color defaultRowBg = (r % 2 == 1)
+                    ? dataGridView_Matrix.AlternatingRowsDefaultCellStyle.BackColor
+                    : dataGridView_Matrix.DefaultCellStyle.BackColor;
+
+                gridRow.Cells[0].Style.BackColor = isDiff ? C_Theme.WarningBg : defaultRowBg;
+                gridRow.Cells[0].Style.ForeColor = isDiff ? C_Theme.WarningFg : C_Theme.TextPrimary;
+                gridRow.Cells[0].Style.Font = isDiff
+                    ? new Font("Segoe UI Semibold", 9.2F, FontStyle.Bold)
+                    : dataGridView_Matrix.DefaultCellStyle.Font;
+
+                string weightText = modelRow != null
+                    ? (modelRow.Weight.ToString(CultureInfo.InvariantCulture) + "%"
+                        + (modelRow.IsMandatory ? " · Mandatory" : string.Empty)
+                        + (isDiff ? " · DIFF" : string.Empty))
+                    : string.Empty;
+                gridRow.Cells[1].Value = weightText;
+                gridRow.Cells[1].Style.BackColor = isDiff ? C_Theme.WarningBg : defaultRowBg;
+                gridRow.Cells[1].Style.ForeColor = isDiff ? C_Theme.WarningFg : C_Theme.TextSecondary;
+
+                for (int c = 2; c < gridRow.Cells.Count; c++)
+                {
+                    DataGridViewCell gridCell = gridRow.Cells[c];
+                    CandidateMatrixCell cell = gridCell.Tag as CandidateMatrixCell;
+                    string status = cell != null ? (cell.Status ?? "Missing") : "Missing";
+
+                    Color fg;
+                    Color bg;
+                    if (string.Equals(status, "Matched", StringComparison.OrdinalIgnoreCase))
+                    {
+                        fg = C_Theme.SuccessFg;
+                        bg = isDiff ? C_Theme.WarningBg : C_Theme.SuccessBg;
+                    }
+                    else if (string.Equals(status, "Partial", StringComparison.OrdinalIgnoreCase))
+                    {
+                        fg = C_Theme.AccentPrimary;
+                        bg = isDiff ? C_Theme.WarningBg : C_Theme.AccentSoft;
+                    }
+                    else
+                    {
+                        fg = C_Theme.DangerFg;
+                        bg = isDiff ? C_Theme.WarningBg : C_Theme.DangerBg;
+                    }
+
+                    gridCell.Style.BackColor = bg;
+                    gridCell.Style.ForeColor = fg;
+                }
+            }
+        }
+
+        private void F_DataGridView_Matrix_CellClick(object p_sender, DataGridViewCellEventArgs p_e)
+        {
+            if (p_e.RowIndex >= 0 && p_e.ColumnIndex >= 0)
+            {
+                F_Inspect_Matrix_Cell(p_e.RowIndex, p_e.ColumnIndex);
+            }
+        }
+
+        private void F_DataGridView_Matrix_SelectionChanged(object p_sender, EventArgs p_e)
+        {
+            if (dataGridView_Matrix.CurrentCell != null)
+            {
+                F_Inspect_Matrix_Cell(dataGridView_Matrix.CurrentCell.RowIndex, dataGridView_Matrix.CurrentCell.ColumnIndex);
+            }
+        }
+
+        private void F_Inspect_Matrix_Cell(int rowIndex, int colIndex)
+        {
+            if (_lastMatrix == null || rowIndex < 0 || rowIndex >= _lastMatrix.Rows.Count)
+            {
+                return;
+            }
+
+            CriterionMatrixRow row = _lastMatrix.Rows[rowIndex];
+            if (row == null)
+            {
+                return;
+            }
+
+            StringBuilder sb = new StringBuilder();
+            sb.AppendFormat(
+                CultureInfo.InvariantCulture,
+                "Criterion: {0}  |  Weight: {1}%{2}{3}{4}",
+                row.CriterionName,
+                row.Weight,
+                row.IsMandatory ? "  |  Mandatory" : string.Empty,
+                row.HasDifference ? "  |  DIFFERENCE DETECTED" : string.Empty,
+                Environment.NewLine);
+            sb.AppendLine(new string('-', 72));
+
+            int candidateIndex = colIndex - 2;
+            if (candidateIndex >= 0 && candidateIndex < _lastMatrix.Candidates.Count)
+            {
+                CandidateEvaluationReport candidate = _lastMatrix.Candidates[candidateIndex];
+                CandidateMatrixCell cell = (row.Cells != null && candidateIndex < row.Cells.Count) ? row.Cells[candidateIndex] : null;
+
+                sb.AppendFormat(
+                    CultureInfo.InvariantCulture,
+                    "Candidate: {0}  ({1}/100 · {2}){3}",
+                    candidate.CandidateName ?? "Unknown",
+                    candidate.Score,
+                    candidate.Decision ?? "Reject",
+                    Environment.NewLine);
+
+                if (cell != null)
+                {
+                    sb.AppendFormat(
+                        CultureInfo.InvariantCulture,
+                        "Status: {0}  |  Quote Verification: {1}{2}{2}",
+                        cell.Status ?? "Missing",
+                        cell.QuoteVerified ? "VERIFIED VERBATIM IN PDF" : "None / Unverified",
+                        Environment.NewLine);
+
+                    sb.AppendLine("Verified Quote:");
+                    sb.AppendLine(string.IsNullOrWhiteSpace(cell.Quote) ? "  (No verbatim quote captured for this criterion.)" : "  \"" + cell.Quote.Trim() + "\"");
+                    sb.AppendLine();
+
+                    if (!string.IsNullOrWhiteSpace(cell.Rationale))
+                    {
+                        sb.AppendLine("Rationale:");
+                        sb.AppendLine("  " + cell.Rationale.Trim());
+                        sb.AppendLine();
+                    }
+                }
+
+                // Append targeted interview questions for this criterion (or all candidate questions as context)
+                List<InterviewQuestion> questions = candidate.InterviewQuestions ?? new List<InterviewQuestion>();
+                List<InterviewQuestion> matchingQuestions = questions
+                    .Where(q => q != null && string.Equals((q.TargetCriterion ?? string.Empty).Trim(), (row.CriterionName ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+                if (matchingQuestions.Count > 0)
+                {
+                    sb.AppendLine("Targeted Interview Question(s) for This Criterion:");
+                    for (int i = 0; i < matchingQuestions.Count; i++)
+                    {
+                        InterviewQuestion q = matchingQuestions[i];
+                        sb.AppendFormat(CultureInfo.InvariantCulture, "  • [{0}] {1}{2}", q.GapType ?? "Gap", q.Question, Environment.NewLine);
+                        if (!string.IsNullOrWhiteSpace(q.WhatToListenFor))
+                        {
+                            sb.AppendLine("    What to listen for: " + q.WhatToListenFor);
+                        }
+                    }
+                }
+                else if (questions.Count > 0)
+                {
+                    sb.AppendLine("Candidate Interview Focus (Top Questions):");
+                    for (int i = 0; i < Math.Min(3, questions.Count); i++)
+                    {
+                        InterviewQuestion q = questions[i];
+                        sb.AppendFormat(CultureInfo.InvariantCulture, "  • [{0} - {1}] {2}{3}", q.TargetCriterion, q.GapType, q.Question, Environment.NewLine);
+                        if (!string.IsNullOrWhiteSpace(q.WhatToListenFor))
+                        {
+                            sb.AppendLine("    What to listen for: " + q.WhatToListenFor);
+                        }
+                    }
+                }
+                else
+                {
+                    sb.AppendLine("Targeted Interview Question: All criteria verified — probe system design & ownership depth.");
+                }
+            }
+            else
+            {
+                // Criterion column selected: summarize all candidates for this criterion
+                for (int i = 0; i < _lastMatrix.Candidates.Count; i++)
+                {
+                    CandidateEvaluationReport c = _lastMatrix.Candidates[i];
+                    CandidateMatrixCell cell = (row.Cells != null && i < row.Cells.Count) ? row.Cells[i] : null;
+                    string status = cell != null ? cell.Status : "Missing";
+                    string quotePreview = (cell != null && !string.IsNullOrWhiteSpace(cell.Quote))
+                        ? "\"" + cell.Quote.Trim() + "\""
+                        : "(no quote)";
+                    sb.AppendFormat(
+                        CultureInfo.InvariantCulture,
+                        "• {0} ({1}/100): {2} {3} — {4}{5}",
+                        c.CandidateName,
+                        c.Score,
+                        status,
+                        (cell != null && cell.QuoteVerified) ? "[Verified]" : string.Empty,
+                        quotePreview,
+                        Environment.NewLine);
+                }
+            }
+
+            richTextBox_Matrix_Inspector.Text = sb.ToString();
+        }
+
+        private void F_CheckBox_Highlight_Diff_CheckedChanged(object p_sender, EventArgs p_e)
+        {
+            if (!_isUpdatingControlsFromSettings && _lastMatrix != null)
+            {
+                F_Apply_Matrix_Cell_Styles();
+            }
+        }
+
+        private void F_Button_Export_Matrix_Html_Click(object p_sender, EventArgs p_e)
+        {
+            if (_lastMatrix == null)
+            {
+                toastBanner_Main.ShowToast("Build a comparison matrix first before exporting.", "warning", 3500);
+                return;
+            }
+
+            saveFileDialog_Matrix.Filter = "HTML5 Scorecard (*.html)|*.html";
+            saveFileDialog_Matrix.FileName = "candidate_comparison_scorecard";
+            if (saveFileDialog_Matrix.ShowDialog(this) == DialogResult.OK)
+            {
+                try
+                {
+                    string html = C_Scorecard_Exporter.ExportComparisonHtml(_lastMatrix, checkBox_Highlight_Diff.Checked);
+                    File.WriteAllText(saveFileDialog_Matrix.FileName, html, new UTF8Encoding(false));
+                    toastBanner_Main.ShowToast("Comparison HTML scorecard exported: " + Path.GetFileName(saveFileDialog_Matrix.FileName), "success", 4000);
+                }
+                catch (Exception ex)
+                {
+                    C_App.F_Log_Error("F_Button_Export_Matrix_Html_Click", ex);
+                    toastBanner_Main.ShowToast("Could not export HTML scorecard: " + ex.Message, "error", 5500);
+                }
+            }
+        }
+
+        private void F_Button_Export_Matrix_Pdf_Click(object p_sender, EventArgs p_e)
+        {
+            if (_lastMatrix == null)
+            {
+                toastBanner_Main.ShowToast("Build a comparison matrix first before exporting.", "warning", 3500);
+                return;
+            }
+
+            saveFileDialog_Matrix.Filter = "PDF Hiring Report (*.pdf)|*.pdf";
+            saveFileDialog_Matrix.FileName = "candidate_comparison_report";
+            if (saveFileDialog_Matrix.ShowDialog(this) == DialogResult.OK)
+            {
+                try
+                {
+                    C_Scorecard_Exporter.ExportComparisonPdf(_lastMatrix, saveFileDialog_Matrix.FileName, checkBox_Highlight_Diff.Checked);
+                    toastBanner_Main.ShowToast("Comparison PDF report exported: " + Path.GetFileName(saveFileDialog_Matrix.FileName), "success", 4000);
+                }
+                catch (Exception ex)
+                {
+                    C_App.F_Log_Error("F_Button_Export_Matrix_Pdf_Click", ex);
+                    toastBanner_Main.ShowToast("Could not export PDF report: " + ex.Message, "error", 5500);
+                }
+            }
+        }
+        #endregion
+
+        #region KEYBOARD SHORTCUTS & DRAG-AND-DROP
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.Control && e.KeyCode == Keys.O)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                F_Tool_Strip_Menu_Item_Open_Click(this, EventArgs.Empty);
+                return;
+            }
+
+            if (e.KeyCode == Keys.F5)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                F_Button_Sort_Click(this, EventArgs.Empty);
+                return;
+            }
+
+            if (e.Control && e.KeyCode == Keys.E)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                F_Button_Top_Ai_Audit_Click(this, EventArgs.Empty);
+                return;
+            }
+
+            if (e.Control && e.KeyCode == Keys.M)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                F_Button_Top_Compare_Click(this, EventArgs.Empty);
+                return;
+            }
+
+            if (e.Control && e.KeyCode == Keys.Oemcomma)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                F_Open_Settings_Click(this, EventArgs.Empty);
+                return;
+            }
+
+            base.OnKeyDown(e);
+        }
+
+        private void F_Workspace_DragEnter(object p_sender, DragEventArgs p_e)
+        {
+            if (p_e.Data != null && p_e.Data.GetDataPresent(DataFormats.FileDrop))
+            {
+                p_e.Effect = DragDropEffects.Copy;
+                if (!_isDropHover)
+                {
+                    _isDropHover = true;
+                    panel_DropZone.Invalidate();
+                }
+            }
+            else
+            {
+                p_e.Effect = DragDropEffects.None;
+            }
+        }
+
+        private void F_Workspace_DragLeave(object p_sender, EventArgs p_e)
+        {
+            if (_isDropHover)
+            {
+                _isDropHover = false;
+                panel_DropZone.Invalidate();
+            }
+        }
+
+        private void F_Workspace_DragDrop(object p_sender, DragEventArgs p_e)
+        {
+            _isDropHover = false;
+            panel_DropZone.Invalidate();
+
+            if (p_e.Data == null || !p_e.Data.GetDataPresent(DataFormats.FileDrop))
+            {
+                return;
+            }
+
+            string[] dropped = p_e.Data.GetData(DataFormats.FileDrop) as string[];
+            if (dropped == null || dropped.Length == 0)
+            {
+                return;
+            }
+
+            string targetFolder = null;
+            for (int i = 0; i < dropped.Length; i++)
+            {
+                string item = dropped[i];
+                if (string.IsNullOrWhiteSpace(item))
+                {
+                    continue;
+                }
+
+                if (Directory.Exists(item))
+                {
+                    targetFolder = item;
+                    break;
+                }
+
+                if (File.Exists(item) && item.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+                {
+                    targetFolder = Path.GetDirectoryName(item);
+                    break;
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(targetFolder) || !F_Open_Resume_Folder(targetFolder))
+            {
+                toastBanner_Main.ShowToast("No PDF files found in the dropped folder or selection.", "warning", 4500);
+            }
+        }
+        #endregion
+
+        #region UI EVENT HANDLERS & MENUS
+        private void F_Analyser_Load(object p_sender, EventArgs p_e)
+        {
+            F_Form_Clear(p_sender, p_e);
+        }
+
+        private void F_Analyser_Resize(object p_sender, EventArgs p_e)
+        {
+            CenterWelcomeCard();
+        }
+
+        private void F_Analyser_Form_Closing(object p_sender, FormClosingEventArgs p_e)
+        {
+            if (_agentCts != null)
+            {
+                _agentCts.Cancel();
+                _agentCts.Dispose();
+                _agentCts = null;
+            }
+            if (_matrixCts != null)
+            {
+                _matrixCts.Cancel();
+                _matrixCts.Dispose();
+                _matrixCts = null;
+            }
+        }
+
         private void F_Form_Clear(object p_sender, EventArgs p_e)
         {
-            tableLayoutPanel_Left.Visible = false;
-            tableLayoutPanel_Mid.Visible = false;
-            tableLayoutPanel_Right.Visible = false;
+            Core_Path = null;
+            Resume_Names.Clear();
+            Data_Table = null;
+            No_Keywords_Table = null;
+            _lastAgentReport = null;
+            _lastMatrix = null;
+            _lastUnreadableFiles.Clear();
+            _lastFilesWithoutText.Clear();
+            _lastOcrFiles.Clear();
 
-            toolStripLabel_Message.Text = "Welcome to CV Analyser. Please open folder for start.";
+            badge_Skipped_Files.Visible = false;
+            badge_Pdf_Count.SetBadge("0 PDFs", "neutral");
+            label_Folder_Path.Text = "Drop folder or PDFs here...";
+            label_Folder_Summary.Text = "No folder";
+            label_Status_Message.Text = "Welcome to CV Analyser. Open or drop a folder of PDF resumes to begin.";
+            progressBar_Main.Value = 0;
 
-            textBox_Keyword.Text = "";
-            textBox_Folder_Name.Text = "";
+            textBox_Keyword.Text = string.Empty;
+            textBox_Folder_Name.Text = string.Empty;
+            textBox_Filter_Candidates.Text = string.Empty;
+            textBox_Job_Description.Text = string.Empty;
+            richTextBox_Agent_Report.Text = string.Empty;
+            richTextBox_Matrix_Inspector.Text = "Select any cell in the comparison matrix above to inspect the verified verbatim CV quote, rationale, and targeted interview question.";
 
             radioButton_False.Checked = true;
             radioButton_True.Checked = false;
 
             listBox_Keywords.DataSource = null;
             listBox_Keywords.Items.Clear();
+            F_Update_Keywords_Ui_State();
 
             listBox_Mismatched_Keywords.DataSource = null;
             listBox_Mismatched_Keywords.Items.Clear();
@@ -109,259 +1676,593 @@ namespace CV_Analyser.Frontend.Pages
 
             dataGridView_Resumes.DataSource = null;
             dataGridView_Resumes.Rows.Clear();
+            dataGridView_Matrix.Columns.Clear();
+            dataGridView_Matrix.Rows.Clear();
 
-            Resume_Names.Clear();
+            button_CV1_Open.Enabled = false;
+            button_CV2_Open.Enabled = false;
+            button_CV3_Open.Enabled = false;
+            button_CV_Open.Enabled = false;
+            button_Go_Ai_Audit.Enabled = false;
+            button_Save.Enabled = false;
+            button_Agentic_Evaluate.Enabled = false;
+            button_Cancel_Agentic.Enabled = false;
+            button_Export_Agent_Report.Enabled = false;
+            button_Build_Matrix.Enabled = false;
+            button_Cancel_Matrix.Enabled = false;
+            button_Export_Matrix_Html.Enabled = false;
+            button_Export_Matrix_Pdf.Enabled = false;
+            button_Sort.Enabled = true;
+            button_Top_Rank.Enabled = true;
+
+            label_CV1_Score.Text = "Score: —";
+            label_CV2_Score.Text = "Score: —";
+            label_CV3_Score.Text = "Score: —";
+            label_CV1_Name.Text = "—";
+            label_CV2_Name.Text = "—";
+            label_CV3_Name.Text = "—";
+            label_CV_Name.Text = "Select a candidate row";
+            label_CV_Score.Text = "Score: —";
+            label_Matches_Num.Text = "0";
+            label_Checked_CVs_Num.Text = "0";
+            label_Eliminated_CVs_Num.Text = "0";
+            label_Mismatched_Keywords_Num.Text = "0";
+            label_Top_Score_Num.Text = "—";
+            label_Top_Candidate_Sub.Text = "Run ranking to score";
+            label_Filter_Count.Text = "0 shown";
+            label_Audit_Selected_Cv.Text = "Candidate: —";
+            label_Matrix_Progress.Text = "Ready";
+            label_Matrix_Summary.Text = "Click Build Matrix to compare top candidates";
+
+            badge_Audit_Decision.SetBadge("Not Evaluated", "neutral");
+            badge_Audit_Score.SetBadge("— / 100", "neutral");
+            badge_Audit_Security.Visible = false;
+
+            card_Welcome.Visible = true;
+            tlp_Ranked_Workspace.Visible = false;
+            tabControl_Workspace.SelectedTab = tabPage_Ranked;
+            CenterWelcomeCard();
+            F_Update_Policy_And_Mode_Badges();
         }
 
-        // Handles form load event
-        private void F_Analyser_Load(object p_sender, EventArgs p_e)
-        {
-            F_Form_Clear(p_sender, p_e);
-        }
-
-        // Empty handler for form closing event
-        private void F_Analyser_Form_Closing(object p_sender, FormClosingEventArgs p_e) { }
-
-        // Exits the application
         private void F_Form_Exit(object p_sender, EventArgs p_e)
         {
             Application.Exit();
         }
 
-        // Opens a folder dialog to select CV directory
         private void F_Tool_Strip_Menu_Item_Open_Click(object p_sender, EventArgs p_e)
         {
-            if (folderBrowserDialog_Open.ShowDialog() == DialogResult.OK)
+            if (folderBrowserDialog_Open.ShowDialog(this) == DialogResult.OK)
             {
-                Core_Path = folderBrowserDialog_Open.SelectedPath;
-
-                DirectoryInfo resumes_folder_info = new DirectoryInfo(Core_Path);
-                FileInfo[] resumes_info = resumes_folder_info.GetFiles("*.pdf");
-
-                if (resumes_info.Length == 0)
+                if (!F_Open_Resume_Folder(folderBrowserDialog_Open.SelectedPath))
                 {
-                    MessageBox.Show
-                        ("No PDF file found in the selected folder.", "Warning",
-                         MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
-                else
-                {
-                    foreach (FileInfo resume in resumes_info) { Resume_Names.Add(resume.Name); }
-
-                    toolStripLabel_Message.Text = "Folder Path: " + Core_Path;
-                    tableLayoutPanel_Left.Visible = true;
+                    toastBanner_Main.ShowToast("No PDF files were found in the selected folder.", "warning", 4500);
                 }
             }
         }
 
-        // Saves analysis results to selected directory
         private void F_Tool_Strip_Menu_Item_Save_Click(object p_sender, EventArgs p_e)
         {
-            if (tableLayoutPanel_Left.Visible &&
-                tableLayoutPanel_Right.Visible &&
-                !string.IsNullOrWhiteSpace(textBox_Folder_Name.Text))
+            F_Save_Result();
+        }
+
+        private void F_Open_Settings_Click(object p_sender, EventArgs p_e)
+        {
+            using (C_Settings_Dialog dialog = new C_Settings_Dialog(_appSettings))
             {
-                F_Save_Result();
+                if (dialog.ShowDialog(this) == DialogResult.OK && dialog.UpdatedSettings != null)
+                {
+                    _appSettings = dialog.UpdatedSettings;
+                    C_Theme.SetThemeMode(_appSettings.ThemeMode);
+                    ApplySettingsToControls();
+                    ApplyThemeAndIcons();
+                    toastBanner_Main.ShowToast(
+                        "Settings applied (" + _appSettings.ThemeMode + " theme, "
+                        + (_appSettings.EnableImagePdfOcrFallback ? "OCR enabled" : "Strict ATS") + ").",
+                        "success",
+                        3500);
+                }
             }
         }
 
-        // Opens feedback form in browser
+        private void F_Button_Top_Ai_Audit_Click(object p_sender, EventArgs p_e)
+        {
+            tabControl_Workspace.SelectedTab = tabPage_Agentic;
+            string target = F_Resolve_Target_Cv_Name();
+            if (!string.IsNullOrWhiteSpace(target))
+            {
+                label_Audit_Selected_Cv.Text = "Candidate: " + Path.GetFileNameWithoutExtension(target);
+                if (!button_Cancel_Agentic.Enabled)
+                {
+                    F_Button_Agentic_Evaluate_Click(p_sender, p_e);
+                }
+            }
+            else
+            {
+                toastBanner_Main.ShowToast("Open a resume folder first to run an Agentic Audit.", "warning", 3500);
+            }
+        }
+
+        private void F_Button_Top_Compare_Click(object p_sender, EventArgs p_e)
+        {
+            tabControl_Workspace.SelectedTab = tabPage_Matrix;
+            if (!string.IsNullOrWhiteSpace(Core_Path) && Resume_Names.Count > 0 && !button_Cancel_Matrix.Enabled)
+            {
+                F_Button_Build_Matrix_Click(p_sender, p_e);
+            }
+            else if (string.IsNullOrWhiteSpace(Core_Path))
+            {
+                toastBanner_Main.ShowToast("Open a resume folder first to build a comparison matrix.", "warning", 3500);
+            }
+        }
+
+        private void F_Button_Menu_File_Click(object p_sender, EventArgs p_e)
+        {
+            contextMenuStrip_File.Show(button_Menu_File, new Point(0, button_Menu_File.Height));
+        }
+
+        private void F_Button_Menu_Account_Click(object p_sender, EventArgs p_e)
+        {
+            contextMenuStrip_Account.Show(button_Menu_Account, new Point(0, button_Menu_Account.Height));
+        }
+
+        private void F_Button_Menu_Help_Click(object p_sender, EventArgs p_e)
+        {
+            contextMenuStrip_Help.Show(button_Menu_Help, new Point(0, button_Menu_Help.Height));
+        }
+
+        private void F_MenuItem_Account_SignIn_Click(object p_sender, EventArgs p_e)
+        {
+            C_Entry entry = new C_Entry();
+            entry.FormClosed += delegate(object s, FormClosedEventArgs args) { this.Close(); };
+            this.Hide();
+            entry.Show();
+        }
+
+        private void F_MenuItem_Account_Create_Click(object p_sender, EventArgs p_e)
+        {
+            C_Account account = new C_Account();
+            account.FormClosed += delegate(object s, FormClosedEventArgs args) { this.Close(); };
+            this.Hide();
+            account.Show();
+        }
+
+        private void F_MenuItem_Account_ResetPassword_Click(object p_sender, EventArgs p_e)
+        {
+            C_Password password = new C_Password();
+            password.FormClosed += delegate(object s, FormClosedEventArgs args) { this.Close(); };
+            this.Hide();
+            password.Show();
+        }
+
+        private void F_MenuItem_Help_Started_Click(object p_sender, EventArgs p_e)
+        {
+            MessageBox.Show(
+                this,
+                "1. Open or drag-and-drop a folder containing candidate PDF resumes (Ctrl+O).\n" +
+                "2. Add screening keywords (single or comma/semicolon/newline separated) or click preset tags.\n" +
+                "3. Press F5 or click 'Rank Candidates' to compute deterministic ATS match scores.\n" +
+                "4. Switch to 'Agentic Gemini 3.8 Audit' (Ctrl+E) for verbatim quote verification and interview questions, or 'Comparison Matrix' (Ctrl+M) to compare top candidates side-by-side.",
+                "Getting Started — CV Analyser",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+
+        private void F_MenuItem_Help_Tips_Click(object p_sender, EventArgs p_e)
+        {
+            MessageBox.Show(
+                this,
+                "Keyboard Shortcuts:\n" +
+                "  • Ctrl+O : Open resume folder\n" +
+                "  • F5     : Rank candidates\n" +
+                "  • Ctrl+E : Run Agentic Gemini 3.8 Audit\n" +
+                "  • Ctrl+M : Build Comparison Matrix\n" +
+                "  • Ctrl+, : Open Settings & Session API Key\n" +
+                "  • Delete : Remove selected screening criteria\n\n" +
+                "ATS Policy:\n" +
+                "  Image-only PDFs lack selectable text and are flagged without OCR by default. Enable experimental Gemini OCR fallback in Settings only when reviewing scanned legacy CVs.",
+                "Shortcuts & ATS Tips",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+
+        private void F_MenuItem_Help_About_Click(object p_sender, EventArgs p_e)
+        {
+            MessageBox.Show(
+                this,
+                C_Constants.APP_NAME + " v" + C_Constants.APP_VERSION + "\n\n" +
+                "ATS-safe PDF resume ranking, Gemini 3.8 Flash 4-stage verbatim evidence auditing, and recruiter committee scorecard export.",
+                "About " + C_Constants.APP_NAME,
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+
         private void F_Tool_Strip_Menu_Item_Feedback_Click(object p_sender, EventArgs p_e)
         {
             C_App.F_Browser_Start("https://forms.gle/g5EeNw6S2DhqqVAY9");
         }
 
-        // Opens support page in browser
         private void F_Tool_Strip_Menu_Item_Support_Click(object p_sender, EventArgs p_e)
         {
             C_App.F_Browser_Start("https://github.com/beydah");
         }
 
-        // Strips invalid characters from keyword input
-        private void F_Text_Box_Keyword_Text_Changed(object p_sender, EventArgs p_e)
+        private void F_Badge_Skipped_Files_Click(object p_sender, EventArgs p_e)
         {
-            if (textBox_Keyword.Text != null || textBox_Keyword.Text != "")
+            List<string> lines = new List<string>();
+            if (_lastUnreadableFiles.Count > 0)
             {
-                string text = textBox_Keyword.Text;
-                string wrong_chars = "\"*-,<é!'^%&/()=?_;>:£$½{[]}\\|@€₺¨~æß´`";
-                if (text.Any(c => wrong_chars.Contains(c)))
-                {
-                    textBox_Keyword.Text = text.Substring(0, text.Length - 1);
-                    textBox_Keyword.SelectionStart = textBox_Keyword.Text.Length;
-                }
+                lines.Add("Unreadable PDFs: " + string.Join(", ", _lastUnreadableFiles));
+            }
+            if (_lastFilesWithoutText.Count > 0)
+            {
+                lines.Add("Image-only / No selectable text: " + string.Join(", ", _lastFilesWithoutText));
+            }
+            if (lines.Count > 0)
+            {
+                toastBanner_Main.ShowToast(string.Join("  |  ", lines), "warning", 8000);
             }
         }
 
-        // Adds keyword to the keywords list
-        private void F_Keywords_Add(object p_sender, EventArgs p_e)
+        private void F_Text_Box_Keyword_Key_Down(object p_sender, KeyEventArgs p_e)
         {
-            if (!string.IsNullOrEmpty(textBox_Keyword.Text))
+            if (p_e.KeyCode == Keys.Enter)
             {
-                listBox_Keywords.Items.Add(textBox_Keyword.Text);
-                textBox_Keyword.Text = "";
-                button_Delete.Enabled = true;
+                p_e.Handled = true;
+                p_e.SuppressKeyPress = true;
+                F_Keywords_Add(p_sender, p_e);
             }
         }
 
-        // Adds keyword on Enter key press
-        private void F_Text_Box_Keyword_Key_Up(object p_sender, KeyEventArgs p_e)
+        private void F_ListBox_Keywords_Key_Down(object p_sender, KeyEventArgs p_e)
         {
-            if (p_e.KeyCode == Keys.Enter) { F_Keywords_Add(p_sender, p_e); }
+            if (p_e.KeyCode == Keys.Delete)
+            {
+                p_e.Handled = true;
+                F_Button_Delete_Click(p_sender, p_e);
+            }
         }
 
-        // Removes selected keyword from the list
+        private void F_ListBox_Keywords_Selection_Changed(object p_sender, EventArgs p_e)
+        {
+            F_Update_Keywords_Ui_State();
+        }
+
         private void F_Button_Delete_Click(object p_sender, EventArgs p_e)
         {
-            if (listBox_Keywords.SelectedItem != null)
+            if (listBox_Keywords.SelectedIndices.Count == 0)
             {
-                listBox_Keywords.Items.Remove(listBox_Keywords.SelectedItem);
-                if (listBox_Keywords.Items.Count == 0) { button_Delete.Enabled = false; }
+                return;
             }
+
+            List<int> indices = new List<int>();
+            foreach (int idx in listBox_Keywords.SelectedIndices)
+            {
+                indices.Add(idx);
+            }
+            indices.Sort();
+            for (int i = indices.Count - 1; i >= 0; i--)
+            {
+                listBox_Keywords.Items.RemoveAt(indices[i]);
+            }
+
+            F_Update_Keywords_Ui_State();
         }
 
-        // Updates progress bar by step
+        private void F_Button_Clear_Keywords_Click(object p_sender, EventArgs p_e)
+        {
+            listBox_Keywords.Items.Clear();
+            F_Update_Keywords_Ui_State();
+            toastBanner_Main.ShowToast("Cleared all screening criteria.", "info", 2500);
+        }
+
+        private void F_TrackBar_Limit_Value_Changed(object p_sender, EventArgs p_e)
+        {
+            F_Update_Limit_Label();
+        }
+
         private void F_Progress_Step(int p_step)
         {
-            toolStripProgressBar_Long_Process.Value = p_step * 10;
-            if (p_step * 10 == 100) { toolStripProgressBar_Long_Process.Value = 0; }
-        }
-
-        // Builds a space-separated keyword query string
-        private string F_Keyword_Que()
-        {
-            string keywords_que = "";
-            foreach (string keyword in listBox_Keywords.Items) { keywords_que += keyword + " "; }
-            if (radioButton_True.Checked) { keywords_que += "university "; }
-            return keywords_que;
-        }
-
-        // Updates top 3 CV score labels
-        private void F_Change_Top_Cvs_Score()
-        {
-            DataRow row = Data_Table.Rows[1 - 1];
-            label_CV1_Score.Text = "Score: " + row["Score"].ToString();
-
-            row = Data_Table.Rows[2 - 1];
-            label_CV2_Score.Text = "Score: " + row["Score"].ToString();
-
-            row = Data_Table.Rows[3 - 1];
-            label_CV3_Score.Text = "Score: " + row["Score"].ToString();
-        }
-
-        // Executes CV sorting and analysis pipeline
-        private void F_Button_Sort_Click(object p_sender, EventArgs p_e)
-        {
-            F_Progress_Step(1);
-            string keyword_que = F_Keyword_Que();
-            C_Resume.F_Get_Result(Core_Path, Resume_Names, keyword_que);
-
-            F_Progress_Step(2);
-            int limit = F_Resume_Limit();
-            Data_Table = C_Query_Resume.F_Select_Resumes(limit);
-
-            F_Progress_Step(3);
-            No_Keywords_Table = Data_Table;
-            No_Keywords_Table.Columns.Remove("Keywords");
-
-            F_Progress_Step(4);
-            dataGridView_Resumes.DataSource = No_Keywords_Table;
-            F_Change_Top_Cvs_Score();
-
-            F_Progress_Step(5);
-            int resume_num = C_Query_Resume.F_Select_Resume_Count();
-            label_Checked_CVs_Num.Text = resume_num.ToString();
-
-            F_Progress_Step(6);
-            if (limit < resume_num) { label_Eliminated_CVs_Num.Text = (resume_num - limit).ToString(); }
-            else { label_Eliminated_CVs_Num.Text = "0"; }
-
-            F_Progress_Step(7);
-            string not_found_keywords_string = C_Resume.F_Get_Not_Found_Keywords(Core_Path, Resume_Names, keyword_que);
-
-            if (!string.IsNullOrEmpty(not_found_keywords_string) && !string.IsNullOrWhiteSpace(not_found_keywords_string))
+            int value = p_step * 10;
+            if (value >= 100)
             {
-                string[] not_found_keywords = not_found_keywords_string.Split(' ');
-                listBox_Mismatched_Keywords.DataSource = not_found_keywords;
-                label_Mismatched_Keywords_Num.Text = listBox_Mismatched_Keywords.Items.Count.ToString();
+                progressBar_Main.Value = 0;
             }
             else
             {
-                label_Mismatched_Keywords_Num.Text = "0";
-                listBox_Mismatched_Keywords.DataSource = null;
-                listBox_Mismatched_Keywords.Items.Clear();
+                progressBar_Main.Value = Math.Max(0, value);
             }
-
-            F_Progress_Step(8);
-            tableLayoutPanel_Mid.Visible = true;
-            tableLayoutPanel_Right.Visible = true;
-
-            F_Progress_Step(9);
-            F_Progress_Step(10);
         }
 
-        // Opens the first ranked CV file
-        private void F_Button_Cv1_Open_Click(object p_sender, EventArgs p_e)
+        private void F_TextBox_Filter_Candidates_Text_Changed(object p_sender, EventArgs p_e)
         {
-            DataRow row = Data_Table.Rows[1 - 1];
-            Process.Start(Core_Path + "\\" + row["Name"].ToString());
+            F_Apply_Candidate_Filter();
         }
 
-        // Opens the second ranked CV file
-        private void F_Button_Cv2_Open_Click(object p_sender, EventArgs p_e)
+        private void F_Button_Clear_Filter_Click(object p_sender, EventArgs p_e)
         {
-            DataRow row = Data_Table.Rows[2 - 1];
-            Process.Start(Core_Path + "\\" + row["Name"].ToString());
+            textBox_Filter_Candidates.Text = string.Empty;
         }
 
-        // Opens the third ranked CV file
-        private void F_Button_Cv3_Open_Click(object p_sender, EventArgs p_e)
+        private void F_DataGridView_Resumes_DataBindingComplete(object p_sender, DataGridViewBindingCompleteEventArgs p_e)
         {
-            DataRow row = Data_Table.Rows[3 - 1];
-            Process.Start(Core_Path + "\\" + row["Name"].ToString());
+            if (dataGridView_Resumes.Columns.Contains("Que"))
+            {
+                DataGridViewColumn colQue = dataGridView_Resumes.Columns["Que"];
+                colQue.HeaderText = "#";
+                colQue.FillWeight = 16f;
+                colQue.MinimumWidth = 42;
+            }
+            if (dataGridView_Resumes.Columns.Contains("Name"))
+            {
+                DataGridViewColumn colName = dataGridView_Resumes.Columns["Name"];
+                colName.HeaderText = "Candidate Resume";
+                colName.FillWeight = 54f;
+            }
+            if (dataGridView_Resumes.Columns.Contains("Score"))
+            {
+                DataGridViewColumn colScore = dataGridView_Resumes.Columns["Score"];
+                colScore.HeaderText = "Match Score";
+                colScore.FillWeight = 30f;
+                colScore.MinimumWidth = 120;
+            }
         }
 
-        // Updates keyword details when a resume row is selected
+        private void F_DataGridView_Resumes_CellDoubleClick(object p_sender, DataGridViewCellEventArgs p_e)
+        {
+            if (p_e.RowIndex >= 0)
+            {
+                F_Button_Cv_Open_Click(p_sender, EventArgs.Empty);
+            }
+        }
+
         private void F_Data_Grid_View_Resumes_Selection_Changed(object p_sender, EventArgs p_e)
         {
-            if (dataGridView_Resumes.SelectedRows.Count > 0)
-            {
-                string cv_name = dataGridView_Resumes.SelectedRows[0].Cells["Name"].Value.ToString();
-                int score = int.Parse(dataGridView_Resumes.SelectedRows[0].Cells["Score"].Value.ToString());
-                string[] keywords = C_Query_Resume.F_Select_Keywords(cv_name).Split(' ');
+            bool hasSelection = dataGridView_Resumes.SelectedRows.Count > 0
+                && dataGridView_Resumes.SelectedRows[0].Cells["Name"] != null
+                && dataGridView_Resumes.SelectedRows[0].Cells["Name"].Value != null
+                && dataGridView_Resumes.SelectedRows[0].Cells["Score"] != null
+                && dataGridView_Resumes.SelectedRows[0].Cells["Score"].Value != null;
 
-                label_CV_Score.Text = "Score: " + score;
-                label_CV_Name.Text = cv_name;
-                listBox_Mathces_Keywords.DataSource = keywords.Where(x => !string.IsNullOrEmpty(x)).ToList();
-                label_Matches_Num.Text = listBox_Mathces_Keywords.Items.Count.ToString();
+            button_CV_Open.Enabled = hasSelection;
+            bool hasAnyCandidate = hasSelection || (Data_Table != null && Data_Table.Rows.Count > 0);
+            button_Agentic_Evaluate.Enabled = hasAnyCandidate && !button_Cancel_Agentic.Enabled;
+            button_Go_Ai_Audit.Enabled = hasAnyCandidate;
+            button_Top_Ai_Audit.Enabled = hasAnyCandidate;
+
+            if (hasSelection)
+            {
+                string cvName = dataGridView_Resumes.SelectedRows[0].Cells["Name"].Value.ToString();
+                int score;
+                int.TryParse(dataGridView_Resumes.SelectedRows[0].Cells["Score"].Value.ToString(), out score);
+                string[] keywords = C_Query_Resume.F_Select_Keywords(cvName).Split('\n');
+
+                label_CV_Score.Text = "Score: " + score.ToString(CultureInfo.InvariantCulture) + "%";
+                label_CV_Name.Text = cvName;
+                List<string> matched = keywords.Where(x => !string.IsNullOrEmpty(x)).ToList();
+                listBox_Mathces_Keywords.DataSource = matched;
+                label_Matches_Num.Text = matched.Count.ToString(CultureInfo.InvariantCulture);
+
+                if (!button_Cancel_Agentic.Enabled)
+                {
+                    label_Audit_Selected_Cv.Text = "Candidate: " + Path.GetFileNameWithoutExtension(cvName);
+                }
+            }
+            else
+            {
+                label_CV_Name.Text = "Select a candidate row";
+                label_CV_Score.Text = "Score: —";
+                listBox_Mathces_Keywords.DataSource = null;
+                label_Matches_Num.Text = "0";
             }
         }
 
-        // Opens the currently selected CV file
+        private void F_Button_Cv1_Open_Click(object p_sender, EventArgs p_e) { F_Open_Ranked_Cv(0); }
+        private void F_Button_Cv2_Open_Click(object p_sender, EventArgs p_e) { F_Open_Ranked_Cv(1); }
+        private void F_Button_Cv3_Open_Click(object p_sender, EventArgs p_e) { F_Open_Ranked_Cv(2); }
+
         private void F_Button_Cv_Open_Click(object p_sender, EventArgs p_e)
         {
-            string cv_name = dataGridView_Resumes.SelectedRows[0].Cells["Name"].Value.ToString();
-            Process.Start(Core_Path + "\\" + cv_name);
+            if (dataGridView_Resumes.SelectedRows.Count == 0
+                || dataGridView_Resumes.SelectedRows[0].Cells["Name"] == null
+                || dataGridView_Resumes.SelectedRows[0].Cells["Name"].Value == null)
+            {
+                toastBanner_Main.ShowToast("Select a candidate row first.", "warning", 3000);
+                return;
+            }
+
+            string cvName = dataGridView_Resumes.SelectedRows[0].Cells["Name"].Value.ToString();
+            F_Open_Pdf_Safely(cvName);
         }
 
-        // Strips invalid characters from folder name input
         private void F_Text_Box_Folder_Name_Text_Changed(object p_sender, EventArgs p_e)
         {
-            if (textBox_Folder_Name.Text != null || textBox_Folder_Name.Text != "")
+            if (!string.IsNullOrEmpty(textBox_Folder_Name.Text))
             {
                 string text = textBox_Folder_Name.Text;
-                string wrong_chars = "\"*,<é!'^%&/()=?;>:£$½{[]}\\|@€₺¨~æß´`.#";
-                if (text.Any(c => wrong_chars.Contains(c)))
+                string wrongChars = "\"*,<é!'^%&/()=?;>:£$½{[]}\\|@€₺¨~æß´`.#";
+                char[] invalidFileChars = Path.GetInvalidFileNameChars();
+                string sanitized = new string(text.Where(c => !wrongChars.Contains(c) && !invalidFileChars.Contains(c)).ToArray());
+
+                if (!string.Equals(sanitized, text, StringComparison.Ordinal))
                 {
-                    textBox_Folder_Name.Text = text.Substring(0, text.Length - 1);
+                    textBox_Folder_Name.Text = sanitized;
                     textBox_Folder_Name.SelectionStart = textBox_Folder_Name.Text.Length;
                 }
             }
 
-            button_Save.Enabled = !string.IsNullOrWhiteSpace(textBox_Folder_Name.Text);
+            button_Save.Enabled = C_Path_Guard.IsSafeSubfolderName(textBox_Folder_Name.Text)
+                && Data_Table != null && Data_Table.Rows.Count > 0;
         }
 
-        // Triggers save result workflow
-        private void F_Button_Save_Click(object p_sender, EventArgs p_e) { F_Save_Result(); }
+        private void F_Button_Save_Click(object p_sender, EventArgs p_e)
+        {
+            F_Save_Result();
+        }
+        #endregion
+
+        #region CUSTOM PAINTING & HELPERS
+        private void F_Panel_BottomBorder_Paint(object p_sender, PaintEventArgs p_e)
+        {
+            Control c = p_sender as Control;
+            if (c == null)
+            {
+                return;
+            }
+            using (Pen pen = new Pen(C_Theme.BorderLine, 1f))
+            {
+                p_e.Graphics.DrawLine(pen, 0, c.Height - 1, c.Width, c.Height - 1);
+            }
+        }
+
+        private void F_Panel_TopBorder_Paint(object p_sender, PaintEventArgs p_e)
+        {
+            Control c = p_sender as Control;
+            if (c == null)
+            {
+                return;
+            }
+            using (Pen pen = new Pen(C_Theme.BorderLine, 1f))
+            {
+                p_e.Graphics.DrawLine(pen, 0, 0, c.Width, 0);
+            }
+        }
+
+        private void F_Panel_DropZone_Paint(object p_sender, PaintEventArgs p_e)
+        {
+            Panel panel = p_sender as Panel;
+            if (panel == null)
+            {
+                return;
+            }
+            Rectangle rect = new Rectangle(0, 0, Math.Max(1, panel.Width - 1), Math.Max(1, panel.Height - 1));
+            Color borderColor = _isDropHover ? C_Theme.AccentPrimary : C_Theme.BorderLine;
+            using (Pen pen = new Pen(borderColor, _isDropHover ? 1.8f : 1f))
+            {
+                pen.DashStyle = System.Drawing.Drawing2D.DashStyle.Dash;
+                p_e.Graphics.DrawRectangle(pen, rect);
+            }
+        }
+
+        private void F_TabControl_Workspace_DrawItem(object p_sender, DrawItemEventArgs p_e)
+        {
+            TabControl tc = p_sender as TabControl;
+            if (tc == null || p_e.Index < 0 || p_e.Index >= tc.TabPages.Count)
+            {
+                return;
+            }
+
+            TabPage page = tc.TabPages[p_e.Index];
+            bool selected = (p_e.State & DrawItemState.Selected) == DrawItemState.Selected;
+
+            Color bg = selected ? C_Theme.SurfaceCard : C_Theme.SurfaceMuted;
+            Color fg = selected ? C_Theme.TextPrimary : C_Theme.TextSecondary;
+
+            using (SolidBrush bgBrush = new SolidBrush(bg))
+            {
+                p_e.Graphics.FillRectangle(bgBrush, p_e.Bounds);
+            }
+
+            if (selected)
+            {
+                using (SolidBrush accentBrush = new SolidBrush(C_Theme.AccentPrimary))
+                {
+                    p_e.Graphics.FillRectangle(accentBrush, p_e.Bounds.Left, p_e.Bounds.Bottom - 3, p_e.Bounds.Width, 3);
+                }
+            }
+
+            using (Pen borderPen = new Pen(C_Theme.BorderLine, 1f))
+            {
+                p_e.Graphics.DrawRectangle(borderPen, p_e.Bounds.Left, p_e.Bounds.Top, p_e.Bounds.Width - 1, p_e.Bounds.Height - 1);
+            }
+
+            Font tabFont = selected
+                ? new Font("Segoe UI Semibold", 9.5F, FontStyle.Bold)
+                : new Font("Segoe UI", 9.2F, FontStyle.Regular);
+
+            TextRenderer.DrawText(
+                p_e.Graphics,
+                page.Text,
+                tabFont,
+                p_e.Bounds,
+                fg,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+
+            tabFont.Dispose();
+        }
+
+        private static string F_Get_Decision_Tone(string decision)
+        {
+            if (string.Equals(decision, "Strong Hire", StringComparison.OrdinalIgnoreCase))
+            {
+                return "success";
+            }
+            if (string.Equals(decision, "Hire", StringComparison.OrdinalIgnoreCase))
+            {
+                return "accent";
+            }
+            if (string.Equals(decision, "Hold", StringComparison.OrdinalIgnoreCase))
+            {
+                return "warning";
+            }
+            return "danger";
+        }
+
+        private static string F_Get_Score_Tone(int score)
+        {
+            if (score >= 75)
+            {
+                return "success";
+            }
+            if (score >= 45)
+            {
+                return "accent";
+            }
+            return "danger";
+        }
+
+        private static string F_Sanitize_Filename(string baseName, string fallback)
+        {
+            if (string.IsNullOrWhiteSpace(baseName))
+            {
+                return fallback;
+            }
+            char[] invalid = Path.GetInvalidFileNameChars();
+            string cleaned = new string(baseName.Where(c => !invalid.Contains(c)).ToArray());
+            return string.IsNullOrWhiteSpace(cleaned) ? fallback : cleaned;
+        }
+        #endregion
+
+        #region NESTED MENU RENDERER
+        private sealed class C_Zinc_Menu_Renderer : ToolStripProfessionalRenderer
+        {
+            public C_Zinc_Menu_Renderer()
+                : base(new C_Zinc_Color_Table())
+            {
+                RoundedEdges = true;
+            }
+
+            protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+            {
+                e.TextColor = C_Theme.TextPrimary;
+                base.OnRenderItemText(e);
+            }
+        }
+
+        private sealed class C_Zinc_Color_Table : ProfessionalColorTable
+        {
+            public override Color ToolStripDropDownBackground { get { return C_Theme.SurfaceCard; } }
+            public override Color MenuBorder { get { return C_Theme.BorderLine; } }
+            public override Color MenuItemBorder { get { return C_Theme.BorderLine; } }
+            public override Color MenuItemSelected { get { return C_Theme.AccentSoft; } }
+            public override Color MenuItemSelectedGradientBegin { get { return C_Theme.AccentSoft; } }
+            public override Color MenuItemSelectedGradientEnd { get { return C_Theme.AccentSoft; } }
+            public override Color ImageMarginGradientBegin { get { return C_Theme.SurfaceMuted; } }
+            public override Color ImageMarginGradientMiddle { get { return C_Theme.SurfaceMuted; } }
+            public override Color ImageMarginGradientEnd { get { return C_Theme.SurfaceMuted; } }
+            public override Color SeparatorDark { get { return C_Theme.BorderLine; } }
+            public override Color SeparatorLight { get { return C_Theme.SurfaceCard; } }
+        }
         #endregion
     }
     #endregion

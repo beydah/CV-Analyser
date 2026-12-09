@@ -23,7 +23,7 @@ To build it locally with Inno Setup 6.7.4:
 ```powershell
 dotnet publish CV_Analyser.csproj -c Release -r win-x64 --self-contained true -o "$env:TEMP/cv-publish"
 ISCC.exe "/DPublishDir=$env:TEMP/cv-publish" "/DOutputDir=$env:TEMP/cv-installer" installer/cv-analyser.iss
-./scripts/test-installer.ps1 -Installer "$env:TEMP/cv-installer/CV-Analyser-2.0.0-win-x64-setup.exe"
+./scripts/test-installer.ps1 -Installer "$env:TEMP/cv-installer/CV-Analyser-2.0.1-win-x64-setup.exe"
 ```
 
 Run the installer test in a Windows account without an existing CV Analyser installation. The installer installs for the current user. Existing CVs and local settings stay in their original locations.

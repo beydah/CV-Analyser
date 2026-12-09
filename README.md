@@ -31,7 +31,7 @@ The Windows workspace takes you from source PDFs to a side-by-side comparison in
 
 ## Get started on Windows
 
-Download the [Windows x64 setup](https://github.com/beydah/CV-Analyser/releases/download/v2.0.0/CV-Analyser-2.0.0-win-x64-setup.exe), run the wizard, and open **CV Analyser** from Start. The installer includes the .NET 10 desktop runtime. Remove the app from **Settings → Apps → Installed apps**.
+Download the [Windows x64 setup](https://github.com/beydah/CV-Analyser/releases/download/v2.0.1/CV-Analyser-2.0.1-win-x64-setup.exe), run the wizard, and open **CV Analyser** from Start. The installer includes the .NET 10 desktop runtime. Remove the app from **Settings → Apps → Installed apps**.
 
 To build from source, follow [Build and test on Windows](docs/build.md).
 

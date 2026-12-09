@@ -25,6 +25,16 @@ namespace CV_Analyser.Frontend.Atoms
         #region FIELDS
         private static bool _isDark;
         private static readonly ConditionalWeakTable<DataGridView, object> _paintedGrids = new ConditionalWeakTable<DataGridView, object>();
+        private static readonly ConditionalWeakTable<Control, object> _nativeThemeHooks = new ConditionalWeakTable<Control, object>();
+
+        [System.Runtime.InteropServices.DllImport("uxtheme.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern int SetWindowTheme(IntPtr window, string subAppName, string subIdList);
+
+        [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+
+        private const int UseImmersiveDarkMode = 20;
+        private const int UseImmersiveDarkModeLegacy = 19;
 
         // Zinc Light tokens
         private static readonly Color LightCanvasBg = ColorTranslator.FromHtml("#F9FAFB");
@@ -173,6 +183,24 @@ namespace CV_Analyser.Frontend.Atoms
             finally
             {
                 form.ResumeLayout(true);
+            }
+        }
+
+        /// <summary>
+        /// Requests Windows dark title-bar rendering for a themed form where supported.
+        /// </summary>
+        public static void ApplyWindowChrome(Form form)
+        {
+            if (form == null || !form.IsHandleCreated || !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763))
+            {
+                return;
+            }
+
+            int dark = _isDark && !SystemInformation.HighContrast ? 1 : 0;
+            int result = DwmSetWindowAttribute(form.Handle, UseImmersiveDarkMode, ref dark, sizeof(int));
+            if (result != 0)
+            {
+                DwmSetWindowAttribute(form.Handle, UseImmersiveDarkModeLegacy, ref dark, sizeof(int));
             }
         }
 
@@ -372,6 +400,7 @@ namespace CV_Analyser.Frontend.Atoms
             {
                 control.BackColor = InputBg;
                 control.ForeColor = TextPrimary;
+                ApplyNativeControlTheme(control);
                 return;
             }
 
@@ -409,7 +438,16 @@ namespace CV_Analyser.Frontend.Atoms
 
             if (control is CheckBox || control is RadioButton)
             {
+                control.BackColor = Color.Transparent;
                 control.ForeColor = TextPrimary;
+                ApplyNativeControlTheme(control);
+                return;
+            }
+
+            if (control is TrackBar || control is ProgressBar)
+            {
+                control.BackColor = SurfaceCard;
+                ApplyNativeControlTheme(control);
                 return;
             }
 
@@ -440,6 +478,32 @@ namespace CV_Analyser.Frontend.Atoms
             {
                 ApplyControlThemeRecursive(child);
             }
+        }
+
+        private static void ApplyNativeControlTheme(Control control)
+        {
+            object marker;
+            if (!_nativeThemeHooks.TryGetValue(control, out marker))
+            {
+                _nativeThemeHooks.Add(control, new object());
+                control.HandleCreated += delegate { SetNativeControlTheme(control); };
+            }
+
+            SetNativeControlTheme(control);
+        }
+
+        private static void SetNativeControlTheme(Control control)
+        {
+            if (!control.IsHandleCreated || !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763))
+            {
+                return;
+            }
+
+            // Preserve Windows' accessibility palette; DarkMode_Explorer otherwise styles
+            // common-control parts (including dropdowns and scrollbars) to match the app.
+            string themeName = _isDark && !SystemInformation.HighContrast ? "DarkMode_Explorer" : null;
+            SetWindowTheme(control.Handle, themeName, null);
+            control.Invalidate();
         }
 
         private static void OnScoreBarCellPainting(object sender, DataGridViewCellPaintingEventArgs e)

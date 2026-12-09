@@ -55,9 +55,6 @@ namespace CV_Analyser.Frontend.Pages
         private readonly Stopwatch _stepAnimationClock = new Stopwatch();
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern bool SystemParametersInfo(uint action, uint parameter, out bool value, uint flags);
-        [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
-        private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
-        private const int UseImmersiveDarkMode = 20;
         private bool _isDropHover;
         private bool _isUpdatingControlsFromSettings;
         #endregion
@@ -312,11 +309,7 @@ namespace CV_Analyser.Frontend.Pages
 
         private void ApplyWindowChrome()
         {
-            if (!IsHandleCreated || !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
-                return;
-
-            int dark = C_Theme.IsDark && !SystemInformation.HighContrast ? 1 : 0;
-            DwmSetWindowAttribute(Handle, UseImmersiveDarkMode, ref dark, sizeof(int));
+            C_Theme.ApplyWindowChrome(this);
         }
 
         private void ApplyThemeAndIcons()

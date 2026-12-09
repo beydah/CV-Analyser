@@ -71,6 +71,12 @@ namespace CV_Analyser.Frontend.Pages
         }
 
         private string T(string text) => _uiText.Get(text);
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            C_Theme.ApplyWindowChrome(this);
+        }
         #endregion
 
         #region UI SETUP
@@ -359,6 +365,7 @@ namespace CV_Analyser.Frontend.Pages
 
         private void ApplyTheme()
         {
+            C_Theme.ApplyWindowChrome(this);
             C_Theme.ApplyFormTheme(this);
             label_Ocr_Warning.ForeColor = C_Theme.WarningFg;
             C_Ui_Helper.F_Apply_Eye_Icon(pictureBox_Api_Key_Eye, _apiKeyVisible);

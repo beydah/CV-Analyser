@@ -25,8 +25,8 @@ try {
     if ($setup.ExitCode -ne 0) { throw "Installer failed with exit code $($setup.ExitCode). See $installLog" }
 
     $registration = Get-ItemProperty -LiteralPath $appRegistration
-    if ($registration.DisplayVersion -ne '2.0.0' -or !(Test-Path -LiteralPath $shortcut)) {
-        throw 'The installer did not register CV Analyser 2.0.0 and its Start menu shortcut.'
+    if ($registration.DisplayVersion -ne '2.0.1' -or !(Test-Path -LiteralPath $shortcut)) {
+        throw 'The installer did not register CV Analyser 2.0.1 and its Start menu shortcut.'
     }
     $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
     $installedExe = Join-Path $appDir 'CV_Analyser.exe'
@@ -37,7 +37,7 @@ try {
     if (!$process.WaitForInputIdle(20000) -or $process.HasExited) {
         throw 'The installed Windows application did not reach its message loop.'
     }
-    Write-Host 'Installed CV Analyser 2.0.0, verified the Start menu target and started its GUI.'
+    Write-Host 'Installed CV Analyser 2.0.1, verified the Start menu target and started its GUI.'
 }
 finally {
     if ($process -and !$process.HasExited) {

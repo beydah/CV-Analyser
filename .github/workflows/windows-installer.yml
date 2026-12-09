@@ -38,7 +38,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Installer compilation failed." }
       - name: Verify installation and removal
         shell: pwsh
-        run: ./scripts/test-installer.ps1 -Installer "$env:RUNNER_TEMP/cv-installer/CV-Analyser-2.0.0-win-x64-setup.exe"
+        run: ./scripts/test-installer.ps1 -Installer "$env:RUNNER_TEMP/cv-installer/CV-Analyser-2.0.1-win-x64-setup.exe"
       - uses: actions/upload-artifact@v4
         with:
           name: cv-analyser-windows-installer

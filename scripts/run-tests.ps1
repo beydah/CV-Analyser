@@ -110,15 +110,16 @@ Write-Host "Staging runtime assemblies to: $testOutDir"
 Get-ChildItem -Path $releaseDir -Filter '*.dll' | ForEach-Object {
     Copy-Item -Path $_.FullName -Destination (Join-Path $testOutDir $_.Name) -Force
 }
-Copy-Item -Path $releaseExe -Destination (Join-Path $testOutDir 'CV_Analyser.exe') -Force
+$stagedApp = Join-Path $testOutDir 'CV_Analyser.exe'
+Copy-Item -Path $releaseExe -Destination $stagedApp -Force
 
 $releaseConfig = Join-Path $releaseDir 'CV_Analyser.exe.config'
 if (Test-Path $releaseConfig) {
     Copy-Item -Path $releaseConfig -Destination (Join-Path $testOutDir 'CV_Analyser_Tests.exe.config') -Force
 }
 
-Write-Host "Running test suite: $testExePath $releaseExe"
-& $testExePath $releaseExe
+Write-Host "Running test suite: $testExePath $stagedApp"
+& $testExePath $stagedApp
 $testExitCode = $LASTEXITCODE
 if ($testExitCode -ne 0) {
     throw "Test suite failed with exit code $testExitCode."

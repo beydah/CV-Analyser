@@ -16,25 +16,16 @@ function Resolve-MSBuildPath {
         return $cmd.Source
     }
 
-    $candidates = @(
-        'C:\Program Files\Microsoft Visual Studio\2022\Enterprise\MSBuild\Current\Bin\MSBuild.exe',
-        'C:\Program Files\Microsoft Visual Studio\2022\Professional\MSBuild\Current\Bin\MSBuild.exe',
-        'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe',
-        'C:\Program Files\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\MSBuild.exe',
-        'C:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise\MSBuild\Current\Bin\MSBuild.exe',
-        'C:\Program Files (x86)\Microsoft Visual Studio\2019\Professional\MSBuild\Current\Bin\MSBuild.exe',
-        'C:\Program Files (x86)\Microsoft Visual Studio\2019\Community\MSBuild\Current\Bin\MSBuild.exe',
-        'C:\Program Files (x86)\Microsoft Visual Studio\2019\BuildTools\MSBuild\Current\Bin\MSBuild.exe',
-        'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\MSBuild.exe'
-    )
-
-    foreach ($candidate in $candidates) {
-        if (Test-Path $candidate) {
-            return $candidate
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+    if (Test-Path $vswhere) {
+        $msbuild = & $vswhere -latest -products '*' -requires Microsoft.Component.MSBuild -find 'MSBuild\Current\Bin\MSBuild.exe' |
+            Select-Object -First 1
+        if ($msbuild -and (Test-Path $msbuild)) {
+            return $msbuild
         }
     }
 
-    throw 'MSBuild.exe could not be located.'
+    throw 'MSBuild.exe could not be located. Install Visual Studio Build Tools with the .NET desktop workload and .NET Framework 4.8 targeting pack.'
 }
 
 function Resolve-CscPath {
@@ -51,12 +42,7 @@ function Resolve-CscPath {
         return $cmd.Source
     }
 
-    $fxCsc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-    if (Test-Path $fxCsc) {
-        return $fxCsc
-    }
-
-    throw 'csc.exe could not be located.'
+    throw 'Roslyn csc.exe could not be located. Install the .NET desktop workload for Visual Studio Build Tools.'
 }
 
 if (-not (Test-Path $csprojPath)) {
@@ -86,19 +72,17 @@ if (-not $testSources -or $testSources.Count -eq 0) {
     throw "No test source files found in: $testsDir"
 }
 
-$itextDll = Join-Path $releaseDir 'itextsharp.dll'
-if (-not (Test-Path $itextDll)) {
-    $itextDll = Join-Path $repoRoot 'packages\iTextSharp.5.5.13.7\lib\net461\itextsharp.dll'
-}
-
-$newtonsoftDll = Join-Path $releaseDir 'Newtonsoft.Json.dll'
-if (-not (Test-Path $newtonsoftDll)) {
-    $newtonsoftDll = Join-Path $repoRoot 'packages\Newtonsoft.Json.13.0.4\lib\net45\Newtonsoft.Json.dll'
-}
-
-$bouncyDll = Join-Path $releaseDir 'BouncyCastle.Cryptography.dll'
-if (-not (Test-Path $bouncyDll)) {
-    $bouncyDll = Join-Path $repoRoot 'packages\BouncyCastle.Cryptography.2.7.0\lib\net461\BouncyCastle.Cryptography.dll'
+$dependencyReferences = @(
+    'Newtonsoft.Json.dll'
+    'PdfSharp.dll'
+    'UglyToad.PdfPig.dll'
+    'UglyToad.PdfPig.Core.dll'
+) | ForEach-Object {
+    $file = Join-Path $releaseDir $_
+    if (-not (Test-Path $file)) {
+        throw "Release dependency missing: $file. Restore the NuGet packages before running tests."
+    }
+    "/reference:$file"
 }
 
 $cscArgs = @(
@@ -107,9 +91,6 @@ $cscArgs = @(
     "/out:$testExePath",
     '/main:CV_Analyser.Tests.TestRunner',
     "/reference:$releaseExe",
-    "/reference:$itextDll",
-    "/reference:$newtonsoftDll",
-    "/reference:$bouncyDll",
     '/reference:System.dll',
     '/reference:System.Core.dll',
     '/reference:System.Data.dll',
@@ -118,7 +99,7 @@ $cscArgs = @(
     '/reference:System.Drawing.dll',
     '/reference:System.Xml.dll',
     '/reference:System.Configuration.dll'
-) + $testSources
+) + $dependencyReferences + $testSources
 
 & $cscExe @cscArgs
 if ($LASTEXITCODE -ne 0) {
@@ -128,11 +109,6 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "Staging runtime assemblies to: $testOutDir"
 Get-ChildItem -Path $releaseDir -Filter '*.dll' | ForEach-Object {
     Copy-Item -Path $_.FullName -Destination (Join-Path $testOutDir $_.Name) -Force
-}
-foreach ($depDll in @($itextDll, $newtonsoftDll, $bouncyDll)) {
-    if (Test-Path $depDll) {
-        Copy-Item -Path $depDll -Destination (Join-Path $testOutDir (Split-Path -Leaf $depDll)) -Force
-    }
 }
 Copy-Item -Path $releaseExe -Destination (Join-Path $testOutDir 'CV_Analyser.exe') -Force
 

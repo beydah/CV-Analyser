@@ -10,8 +10,6 @@ using CV_Analyser.Backend.AI;
 using CV_Analyser.Backend.Core;
 using CV_Analyser.Frontend.Atoms;
 using CV_Analyser.Frontend.Pages;
-using iTextSharp.text;
-using iTextSharp.text.pdf;
 
 namespace CV_Analyser.Tests
 {
@@ -55,16 +53,6 @@ namespace CV_Analyser.Tests
                 Check(orderedControls[i - 1].TabIndex < orderedControls[i].TabIndex,
                     formLabel + ": expected " + orderedControls[i - 1].Name + " (TabIndex=" + orderedControls[i - 1].TabIndex
                     + ") < " + orderedControls[i].Name + " (TabIndex=" + orderedControls[i].TabIndex + ").");
-            }
-        }
-
-        private static void WriteTextPdf(string path, string content)
-        {
-            using (var document = new Document())
-            {
-                PdfWriter.GetInstance(document, File.Create(path));
-                document.Open();
-                document.Add(new Paragraph(content));
             }
         }
 
@@ -141,7 +129,7 @@ namespace CV_Analyser.Tests
             }
         }
 
-        private static void SaveAndVerifyBitmapScreenshot(Form form, string filePath, string label)
+        internal static void SaveAndVerifyBitmapScreenshot(Form form, string filePath, string label)
         {
             form.PerformLayout();
             Application.DoEvents();
@@ -187,61 +175,7 @@ namespace CV_Analyser.Tests
                 Directory.CreateDirectory(screenshotsDir);
             }
 
-            // 1. Entry form
-            using (var entryForm = new C_Entry())
-            {
-                AssertTabOrder(new Control[]
-                {
-                    GetFieldValue<TextBox>(entryForm, "textBox_Username_Mail_Phone"),
-                    GetFieldValue<TextBox>(entryForm, "textBox_Password"),
-                    GetFieldValue<Button>(entryForm, "button_Sign"),
-                    GetFieldValue<Button>(entryForm, "button_Create"),
-                    GetFieldValue<LinkLabel>(entryForm, "linkLabel_Password")
-                }, "C_Entry");
-
-                Check(!GetFieldValue<PictureBox>(entryForm, "pictureBox_Eye").TabStop,
-                    "C_Entry eye PictureBox must have TabStop = false.");
-
-                if (captureScreenshots)
-                {
-                    entryForm.StartPosition = FormStartPosition.Manual;
-                    entryForm.Location = new Point(-32000, -32000);
-                    entryForm.Show();
-                    SaveAndVerifyBitmapScreenshot(entryForm, Path.Combine(screenshotsDir, "entry-light.png"), "entry-light");
-                    entryForm.Close();
-                }
-            }
-
-            // 2. Account form
-            using (var accountForm = new C_Account())
-            {
-                AssertTabOrder(new Control[]
-                {
-                    GetFieldValue<TextBox>(accountForm, "textBox_Mail"),
-                    GetFieldValue<MaskedTextBox>(accountForm, "maskedTextBox_Phone"),
-                    GetFieldValue<TextBox>(accountForm, "textBox_Username"),
-                    GetFieldValue<TextBox>(accountForm, "textBox_Password"),
-                    GetFieldValue<TextBox>(accountForm, "textBox_Password_Again"),
-                    GetFieldValue<Button>(accountForm, "button_Create")
-                }, "C_Account");
-            }
-
-            // 3. Password recovery form
-            using (var passwordForm = new C_Password())
-            {
-                AssertTabOrder(new Control[]
-                {
-                    GetFieldValue<TextBox>(passwordForm, "textBox_Mail_Phone"),
-                    GetFieldValue<Button>(passwordForm, "button_Send_Code"),
-                    GetFieldValue<MaskedTextBox>(passwordForm, "maskedTextBox_Code"),
-                    GetFieldValue<Button>(passwordForm, "button_Verification_Code"),
-                    GetFieldValue<TextBox>(passwordForm, "textBox_Password"),
-                    GetFieldValue<TextBox>(passwordForm, "textBox_Password_Again"),
-                    GetFieldValue<Button>(passwordForm, "button_Change")
-                }, "C_Password");
-            }
-
-            // 4. Settings dialog
+            // Settings dialog
             using (var settingsDialog = new C_Settings_Dialog(new C_App_Settings()))
             {
                 CheckBox ocrCheckBox = GetFieldValue<CheckBox>(settingsDialog, "checkBox_Ocr_Fallback");
@@ -251,6 +185,7 @@ namespace CV_Analyser.Tests
                 AssertTabOrder(new Control[]
                 {
                     GetFieldValue<ComboBox>(settingsDialog, "comboBox_Theme"),
+                    GetFieldValue<ComboBox>(settingsDialog, "comboBox_Language"),
                     GetFieldValue<NumericUpDown>(settingsDialog, "numericUpDown_Default_Limit"),
                     GetFieldValue<CheckBox>(settingsDialog, "checkBox_Highlight_Diff"),
                     ocrCheckBox,
@@ -269,14 +204,14 @@ namespace CV_Analyser.Tests
                 }
             }
 
-            // 5. Main Analyser form: TabIndex, multi-criteria CSV input, live filter preserving DataTable, matrix & screenshots
+            // Main analyser: keyboard order, PDF ranking, live filters and matrix.
             string resumeDir = Path.Combine(tempDir, "ui_resumes");
             Directory.CreateDirectory(resumeDir);
-            WriteTextPdf(Path.Combine(resumeDir, "alice-senior.pdf"),
+            PdfFixture.Write(Path.Combine(resumeDir, "alice-senior.pdf"),
                 "Alice Senior\nSenior C# and .NET architect with SQL Server optimization.");
-            WriteTextPdf(Path.Combine(resumeDir, "bob-mid.pdf"),
+            PdfFixture.Write(Path.Combine(resumeDir, "bob-mid.pdf"),
                 "Bob Mid\nBackend C# and SQL developer.");
-            WriteTextPdf(Path.Combine(resumeDir, "carol-junior.pdf"),
+            PdfFixture.Write(Path.Combine(resumeDir, "carol-junior.pdf"),
                 "Carol Junior\nJunior C# trainee.");
 
             using (var analyser = new C_Analyser())
@@ -284,7 +219,6 @@ namespace CV_Analyser.Tests
                 AssertTabOrder(new Control[]
                 {
                     GetFieldValue<Button>(analyser, "button_Menu_File"),
-                    GetFieldValue<Button>(analyser, "button_Menu_Account"),
                     GetFieldValue<Button>(analyser, "button_Menu_Help"),
                     GetFieldValue<Button>(analyser, "button_Top_Open"),
                     GetFieldValue<Button>(analyser, "button_Top_Rank"),
@@ -372,6 +306,49 @@ namespace CV_Analyser.Tests
                     }
                 }
 
+                analyser.Close();
+            }
+
+            TestTurkishInterface(resumeDir, screenshotsDir);
+        }
+
+        private static void TestTurkishInterface(string resumeDir, string screenshotsDir)
+        {
+            C_App_Settings settings = C_App_Settings.Load();
+            using (var dialog = new C_Settings_Dialog(settings))
+            {
+                var language = GetFieldValue<ComboBox>(dialog, "comboBox_Language");
+                Check(language.SelectedIndex == 0 && language.Text == "English",
+                    "The settings dialog must initially show the English selection.");
+                language.SelectedIndex = 1;
+                InvokePrivateMethod(dialog, "OnSaveClick", null, EventArgs.Empty);
+            }
+            Check(C_App_Settings.Load().LanguageCode == "tr", "Turkish must survive a settings reload.");
+            using (var dialog = new C_Settings_Dialog(settings))
+            {
+                var language = GetFieldValue<ComboBox>(dialog, "comboBox_Language");
+                Check(language.SelectedIndex == 1 && language.Text == "Türkçe",
+                    "The settings dialog must display its saved Turkish selection.");
+            }
+            using (var analyser = new C_Analyser())
+            {
+                Check(GetFieldValue<Button>(analyser, "button_Menu_File").Text.StartsWith("Dosya", StringComparison.Ordinal),
+                    "The Turkish file menu must show Dosya.");
+                Check(GetFieldValue<TabPage>(analyser, "tabPage_Matrix").Text == "Aday Karşılaştırması",
+                    "The Turkish matrix tab must show Aday Karşılaştırması.");
+                analyser.StartPosition = FormStartPosition.Manual;
+                analyser.Location = new Point(-32000, -32000);
+                analyser.Show();
+                MethodInfo open = typeof(C_Analyser).GetMethod("F_Open_Resume_Folder", PrivateInstance);
+                Check((bool)open.Invoke(analyser, new object[] { resumeDir }), "The Turkish form must open the PDF folder.");
+                GetFieldValue<TextBox>(analyser, "textBox_Keyword").Text = "C#, .NET, SQL";
+                InvokePrivateMethod(analyser, "F_Keywords_Add", null, EventArgs.Empty);
+                InvokePrivateMethod(analyser, "F_Button_Sort_Click", null, EventArgs.Empty);
+                Check(GetFieldValue<Label>(analyser, "label_CV1_Score").Text.StartsWith("Puan:", StringComparison.Ordinal),
+                    "The Turkish results must show localized score text.");
+                if (!string.IsNullOrWhiteSpace(screenshotsDir))
+                    SaveAndVerifyBitmapScreenshot(analyser, Path.Combine(screenshotsDir, "analyser-tr-ranked.png"),
+                        "analyser-tr-ranked");
                 analyser.Close();
             }
         }

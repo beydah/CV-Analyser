@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 using CV_Analyser.Frontend.Atoms;
@@ -42,7 +42,6 @@ namespace CV_Analyser.Frontend.Pages
             this.label_Brand_Title = new System.Windows.Forms.Label();
             this.panel_CmdSep1 = new System.Windows.Forms.Panel();
             this.button_Menu_File = new System.Windows.Forms.Button();
-            this.button_Menu_Account = new System.Windows.Forms.Button();
             this.button_Menu_Help = new System.Windows.Forms.Button();
             this.panel_CmdSep2 = new System.Windows.Forms.Panel();
             this.button_Top_Open = new System.Windows.Forms.Button();
@@ -231,11 +230,6 @@ namespace CV_Analyser.Frontend.Pages
             this.menuItem_File_Clear = new System.Windows.Forms.ToolStripMenuItem();
             this.menuItem_File_Exit = new System.Windows.Forms.ToolStripMenuItem();
 
-            this.contextMenuStrip_Account = new System.Windows.Forms.ContextMenuStrip(this.components);
-            this.menuItem_Account_Settings = new System.Windows.Forms.ToolStripMenuItem();
-            this.menuItem_Account_SignIn = new System.Windows.Forms.ToolStripMenuItem();
-            this.menuItem_Account_Create = new System.Windows.Forms.ToolStripMenuItem();
-            this.menuItem_Account_ResetPassword = new System.Windows.Forms.ToolStripMenuItem();
 
             this.contextMenuStrip_Help = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.menuItem_Help_Started = new System.Windows.Forms.ToolStripMenuItem();
@@ -316,7 +310,6 @@ namespace CV_Analyser.Frontend.Pages
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView_Matrix)).BeginInit();
             this.card_Matrix_Inspector.SuspendLayout();
             this.contextMenuStrip_File.SuspendLayout();
-            this.contextMenuStrip_Account.SuspendLayout();
             this.contextMenuStrip_Help.SuspendLayout();
             this.SuspendLayout();
 
@@ -345,7 +338,6 @@ namespace CV_Analyser.Frontend.Pages
             this.flow_CommandLeft.Controls.Add(this.label_Brand_Title);
             this.flow_CommandLeft.Controls.Add(this.panel_CmdSep1);
             this.flow_CommandLeft.Controls.Add(this.button_Menu_File);
-            this.flow_CommandLeft.Controls.Add(this.button_Menu_Account);
             this.flow_CommandLeft.Controls.Add(this.button_Menu_Help);
             this.flow_CommandLeft.Controls.Add(this.panel_CmdSep2);
             this.flow_CommandLeft.Controls.Add(this.button_Top_Open);
@@ -394,25 +386,13 @@ namespace CV_Analyser.Frontend.Pages
             this.button_Menu_File.Click += new System.EventHandler(this.F_Button_Menu_File_Click);
 
             //
-            // button_Menu_Account
-            //
-            this.button_Menu_Account.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular);
-            this.button_Menu_Account.Margin = new System.Windows.Forms.Padding(0, 2, 4, 0);
-            this.button_Menu_Account.Name = "button_Menu_Account";
-            this.button_Menu_Account.Size = new System.Drawing.Size(78, 32);
-            this.button_Menu_Account.TabIndex = 1;
-            this.button_Menu_Account.Tag = "ghost";
-            this.button_Menu_Account.Text = "Account ▾";
-            this.button_Menu_Account.Click += new System.EventHandler(this.F_Button_Menu_Account_Click);
-
-            //
             // button_Menu_Help
             //
             this.button_Menu_Help.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular);
             this.button_Menu_Help.Margin = new System.Windows.Forms.Padding(0, 2, 6, 0);
             this.button_Menu_Help.Name = "button_Menu_Help";
             this.button_Menu_Help.Size = new System.Drawing.Size(60, 32);
-            this.button_Menu_Help.TabIndex = 2;
+            this.button_Menu_Help.TabIndex = 1;
             this.button_Menu_Help.Tag = "ghost";
             this.button_Menu_Help.Text = "Help ▾";
             this.button_Menu_Help.Click += new System.EventHandler(this.F_Button_Menu_Help_Click);
@@ -1287,7 +1267,7 @@ namespace CV_Analyser.Frontend.Pages
 
             this.label_CV1_Score.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.label_CV1_Score.Font = new System.Drawing.Font("Segoe UI Semibold", 11F, System.Drawing.FontStyle.Bold);
-            this.label_CV1_Score.Location = new System.Drawing.Point(120, 8);
+            this.label_CV1_Score.Location = new System.Drawing.Point(68, 8);
             this.label_CV1_Score.Name = "label_CV1_Score";
             this.label_CV1_Score.Size = new System.Drawing.Size(120, 24);
             this.label_CV1_Score.Tag = "accent";
@@ -1334,7 +1314,7 @@ namespace CV_Analyser.Frontend.Pages
 
             this.label_CV2_Score.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.label_CV2_Score.Font = new System.Drawing.Font("Segoe UI Semibold", 11F, System.Drawing.FontStyle.Bold);
-            this.label_CV2_Score.Location = new System.Drawing.Point(120, 8);
+            this.label_CV2_Score.Location = new System.Drawing.Point(68, 8);
             this.label_CV2_Score.Name = "label_CV2_Score";
             this.label_CV2_Score.Size = new System.Drawing.Size(120, 24);
             this.label_CV2_Score.Tag = "accent";
@@ -1381,7 +1361,7 @@ namespace CV_Analyser.Frontend.Pages
 
             this.label_CV3_Score.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.label_CV3_Score.Font = new System.Drawing.Font("Segoe UI Semibold", 11F, System.Drawing.FontStyle.Bold);
-            this.label_CV3_Score.Location = new System.Drawing.Point(120, 8);
+            this.label_CV3_Score.Location = new System.Drawing.Point(68, 8);
             this.label_CV3_Score.Name = "label_CV3_Score";
             this.label_CV3_Score.Size = new System.Drawing.Size(120, 24);
             this.label_CV3_Score.Tag = "accent";
@@ -2165,7 +2145,7 @@ namespace CV_Analyser.Frontend.Pages
             this.richTextBox_Matrix_Inspector.Text = "Select any cell in the comparison matrix above to inspect the verified verbatim CV quote, rationale, and targeted interview question.";
 
             //
-            // Context Menus (File / Account / Help)
+            // Context Menus (File / Help)
             //
             this.contextMenuStrip_File.Name = "contextMenuStrip_File";
             this.contextMenuStrip_File.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
@@ -2204,31 +2184,6 @@ namespace CV_Analyser.Frontend.Pages
             this.menuItem_File_Exit.Name = "menuItem_File_Exit";
             this.menuItem_File_Exit.Text = "Exit";
             this.menuItem_File_Exit.Click += new System.EventHandler(this.F_Form_Exit);
-
-            this.contextMenuStrip_Account.Name = "contextMenuStrip_Account";
-            this.contextMenuStrip_Account.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
-                this.menuItem_Account_Settings,
-                new System.Windows.Forms.ToolStripSeparator(),
-                this.menuItem_Account_SignIn,
-                this.menuItem_Account_Create,
-                this.menuItem_Account_ResetPassword
-            });
-
-            this.menuItem_Account_Settings.Name = "menuItem_Account_Settings";
-            this.menuItem_Account_Settings.Text = "Session Gemini API Key & Preferences...";
-            this.menuItem_Account_Settings.Click += new System.EventHandler(this.F_Open_Settings_Click);
-
-            this.menuItem_Account_SignIn.Name = "menuItem_Account_SignIn";
-            this.menuItem_Account_SignIn.Text = "Sign In / Switch Account...";
-            this.menuItem_Account_SignIn.Click += new System.EventHandler(this.F_MenuItem_Account_SignIn_Click);
-
-            this.menuItem_Account_Create.Name = "menuItem_Account_Create";
-            this.menuItem_Account_Create.Text = "Create New Account...";
-            this.menuItem_Account_Create.Click += new System.EventHandler(this.F_MenuItem_Account_Create_Click);
-
-            this.menuItem_Account_ResetPassword.Name = "menuItem_Account_ResetPassword";
-            this.menuItem_Account_ResetPassword.Text = "Reset Password...";
-            this.menuItem_Account_ResetPassword.Click += new System.EventHandler(this.F_MenuItem_Account_ResetPassword_Click);
 
             this.contextMenuStrip_Help.Name = "contextMenuStrip_Help";
             this.contextMenuStrip_Help.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
@@ -2376,7 +2331,6 @@ namespace CV_Analyser.Frontend.Pages
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView_Matrix)).EndInit();
             this.card_Matrix_Inspector.ResumeLayout(false);
             this.contextMenuStrip_File.ResumeLayout(false);
-            this.contextMenuStrip_Account.ResumeLayout(false);
             this.contextMenuStrip_Help.ResumeLayout(false);
             this.ResumeLayout(false);
         }
@@ -2389,7 +2343,6 @@ namespace CV_Analyser.Frontend.Pages
         private Label label_Brand_Title;
         private Panel panel_CmdSep1;
         private Button button_Menu_File;
-        private Button button_Menu_Account;
         private Button button_Menu_Help;
         private Panel panel_CmdSep2;
         private Button button_Top_Open;
@@ -2576,11 +2529,6 @@ namespace CV_Analyser.Frontend.Pages
         private ToolStripMenuItem menuItem_File_Clear;
         private ToolStripMenuItem menuItem_File_Exit;
 
-        private ContextMenuStrip contextMenuStrip_Account;
-        private ToolStripMenuItem menuItem_Account_Settings;
-        private ToolStripMenuItem menuItem_Account_SignIn;
-        private ToolStripMenuItem menuItem_Account_Create;
-        private ToolStripMenuItem menuItem_Account_ResetPassword;
 
         private ContextMenuStrip contextMenuStrip_Help;
         private ToolStripMenuItem menuItem_Help_Started;

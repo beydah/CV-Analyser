@@ -9,6 +9,7 @@
     <RootNamespace>CV_Analyser</RootNamespace>
     <AssemblyName>CV_Analyser</AssemblyName>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <ApplicationIcon>Asset\Icon\cv_colorful_active.ico</ApplicationIcon>
     <FileAlignment>512</FileAlignment>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <Deterministic>true</Deterministic>
@@ -48,14 +49,32 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="BouncyCastle.Cryptography, Version=2.0.0.0, Culture=neutral, PublicKeyToken=072edcf4a5328938, processorArchitecture=MSIL">
-      <HintPath>packages\BouncyCastle.Cryptography.2.7.0\lib\net461\BouncyCastle.Cryptography.dll</HintPath>
-    </Reference>
-    <Reference Include="itextsharp, Version=5.5.13.7, Culture=neutral, PublicKeyToken=8354ae6d2174ddca, processorArchitecture=MSIL">
-      <HintPath>packages\iTextSharp.5.5.13.7\lib\net461\itextsharp.dll</HintPath>
-    </Reference>
     <Reference Include="Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
       <HintPath>packages\Newtonsoft.Json.13.0.4\lib\net45\Newtonsoft.Json.dll</HintPath>
+    </Reference>
+    <Reference Include="PdfSharp, Version=1.50.5147.0, Culture=neutral, PublicKeyToken=f94615aa0424f9eb, processorArchitecture=MSIL">
+      <HintPath>packages\PDFsharp.1.50.5147\lib\net20\PdfSharp.dll</HintPath>
+    </Reference>
+    <Reference Include="UglyToad.PdfPig, Version=0.1.8.0, Culture=neutral, PublicKeyToken=605d367334e74123, processorArchitecture=MSIL">
+      <HintPath>packages\PdfPig.0.1.8\lib\net47\UglyToad.PdfPig.dll</HintPath>
+    </Reference>
+    <Reference Include="UglyToad.PdfPig.Core, Version=0.1.8.0, Culture=neutral, PublicKeyToken=605d367334e74123, processorArchitecture=MSIL">
+      <HintPath>packages\PdfPig.0.1.8\lib\net47\UglyToad.PdfPig.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="UglyToad.PdfPig.DocumentLayoutAnalysis, Version=0.1.8.0, Culture=neutral, PublicKeyToken=605d367334e74123, processorArchitecture=MSIL">
+      <HintPath>packages\PdfPig.0.1.8\lib\net47\UglyToad.PdfPig.DocumentLayoutAnalysis.dll</HintPath>
+    </Reference>
+    <Reference Include="UglyToad.PdfPig.Fonts, Version=0.1.8.0, Culture=neutral, PublicKeyToken=605d367334e74123, processorArchitecture=MSIL">
+      <HintPath>packages\PdfPig.0.1.8\lib\net47\UglyToad.PdfPig.Fonts.dll</HintPath>
+    </Reference>
+    <Reference Include="UglyToad.PdfPig.Package, Version=0.1.8.0, Culture=neutral, PublicKeyToken=null, processorArchitecture=MSIL">
+      <HintPath>packages\PdfPig.0.1.8\lib\net47\UglyToad.PdfPig.Package.dll</HintPath>
+    </Reference>
+    <Reference Include="UglyToad.PdfPig.Tokenization, Version=0.1.8.0, Culture=neutral, PublicKeyToken=605d367334e74123, processorArchitecture=MSIL">
+      <HintPath>packages\PdfPig.0.1.8\lib\net47\UglyToad.PdfPig.Tokenization.dll</HintPath>
+    </Reference>
+    <Reference Include="UglyToad.PdfPig.Tokens, Version=0.1.8.0, Culture=neutral, PublicKeyToken=605d367334e74123, processorArchitecture=MSIL">
+      <HintPath>packages\PdfPig.0.1.8\lib\net47\UglyToad.PdfPig.Tokens.dll</HintPath>
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
@@ -75,12 +94,7 @@
     <Compile Include="backend\core\app.cs" />
     <Compile Include="backend\core\app_settings.cs" />
     <Compile Include="backend\core\check.cs" />
-    <Compile Include="backend\core\mail.cs" />
     <Compile Include="backend\core\path_guard.cs" />
-    <!-- Backend: Auth -->
-    <Compile Include="backend\auth\query_account.cs" />
-    <Compile Include="backend\auth\password_hasher.cs" />
-    <Compile Include="backend\auth\local_account_store.cs" />
     <!-- Backend: AI -->
     <Compile Include="backend\ai\prompt_guard.cs" />
     <Compile Include="backend\ai\gemini_client.cs" />
@@ -93,38 +107,9 @@
     <Compile Include="backend\resume\query_resume.cs" />
     <!-- Frontend: Atoms -->
     <Compile Include="frontend\atoms\ui_helper.cs" />
+    <Compile Include="frontend\atoms\ui_text.cs" />
     <Compile Include="frontend\atoms\theme.cs" />
     <Compile Include="frontend\atoms\modern_controls.cs" />
-    <!-- Frontend: Pages - Entry -->
-    <Compile Include="frontend\pages\entry.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="frontend\pages\entry.designer.cs">
-      <DependentUpon>entry.cs</DependentUpon>
-    </Compile>
-    <EmbeddedResource Include="frontend\pages\entry.resx">
-      <DependentUpon>entry.cs</DependentUpon>
-    </EmbeddedResource>
-    <!-- Frontend: Pages - Account -->
-    <Compile Include="frontend\pages\account.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="frontend\pages\account.designer.cs">
-      <DependentUpon>account.cs</DependentUpon>
-    </Compile>
-    <EmbeddedResource Include="frontend\pages\account.resx">
-      <DependentUpon>account.cs</DependentUpon>
-    </EmbeddedResource>
-    <!-- Frontend: Pages - Password -->
-    <Compile Include="frontend\pages\password.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="frontend\pages\password.designer.cs">
-      <DependentUpon>password.cs</DependentUpon>
-    </Compile>
-    <EmbeddedResource Include="frontend\pages\password.resx">
-      <DependentUpon>password.cs</DependentUpon>
-    </EmbeddedResource>
     <!-- Frontend: Pages - Analyser -->
     <Compile Include="frontend\pages\analyser.cs">
       <SubType>Form</SubType>
@@ -163,6 +148,9 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Asset\Icon\cv_colorful_active.ico" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Asset\Icon\" />

@@ -1,7 +1,7 @@
 ﻿#region HEADER
 // File: Program.cs
 // Project: CV_Analyser
-// Description: Application entry point with DPI awareness, persisted theme bootstrap, and optional --login flag
+// Description: Application entry point with DPI awareness and persisted theme bootstrap
 #endregion
 
 #region LIBRARIES
@@ -44,24 +44,7 @@ namespace CV_Analyser
             C_App_Settings settings = C_App_Settings.Load();
             C_Theme.SetThemeMode(settings.ThemeMode);
 
-            bool startWithLogin = false;
-            if (args != null)
-            {
-                for (int i = 0; i < args.Length; i++)
-                {
-                    if (string.Equals(args[i], "--login", StringComparison.OrdinalIgnoreCase))
-                    {
-                        startWithLogin = true;
-                        break;
-                    }
-                }
-            }
-
-            Form entryForm = startWithLogin
-                ? (Form)new Frontend.Pages.C_Entry()
-                : (Form)new Frontend.Pages.C_Analyser();
-
-            Application.Run(entryForm);
+            Application.Run(new Frontend.Pages.C_Analyser());
         }
         #endregion
     }

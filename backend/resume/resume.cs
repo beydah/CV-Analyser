@@ -6,8 +6,11 @@ using System.Text;
 using System.Text.RegularExpressions;
 using CV_Analyser.Backend.AI;
 using CV_Analyser.Backend.Core;
-using iTextSharp.text.pdf;
-using PdfTextExtractor = iTextSharp.text.pdf.parser.PdfTextExtractor;
+using UglyToad.PdfPig;
+using UglyToad.PdfPig.Content;
+using UglyToad.PdfPig.Core;
+using UglyToad.PdfPig.Exceptions;
+using UglyToad.PdfPig.Fonts;
 
 namespace CV_Analyser.Backend.Resume
 {
@@ -84,16 +87,30 @@ namespace CV_Analyser.Backend.Resume
 
         private static IEnumerable<string> ExtractPdfBlocks(string path)
         {
-            using (var reader = new PdfReader(path))
+            using (PdfDocument document = PdfDocument.Open(path))
             {
-                for (int page = 1; page <= reader.NumberOfPages; page++)
+                foreach (Page page in document.GetPages())
                 {
-                    var layout = new C_Pdf_Layout();
-                    PdfTextExtractor.GetTextFromPage(reader, page, layout);
-                    foreach (string block in layout.ReadBlocks(reader.GetPageSize(page).Width))
+                    foreach (string block in C_Pdf_Layout.ExtractPageBlocks(page))
+                    {
                         yield return block;
+                    }
                 }
             }
+        }
+
+        private static bool IsUnreadablePdfException(Exception error)
+        {
+            return error is IOException
+                || error is UnauthorizedAccessException
+                || error is ArgumentException
+                || error is InvalidOperationException
+                || error is NotSupportedException
+                || error is FormatException
+                || error is PdfDocumentFormatException
+                || error is PdfDocumentEncryptedException
+                || error is CorruptCompressedDataException
+                || error is InvalidFontFormatException;
         }
 
         private static string UnwrapSanitizedBoundaryTags(string sanitized)
@@ -159,8 +176,7 @@ namespace CV_Analyser.Backend.Resume
                     }
                     catch (Exception error)
                     {
-                        if (!(error is IOException || error is UnauthorizedAccessException || error is ArgumentException
-                            || error is InvalidOperationException || error is iTextSharp.text.DocumentException))
+                        if (!IsUnreadablePdfException(error))
                             throw;
 
                         batch.UnreadableFiles.Add(name);

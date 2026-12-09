@@ -37,6 +37,7 @@ namespace CV_Analyser.Frontend.Pages
 
         private readonly C_Recruiter_Agent _recruiterAgent = new C_Recruiter_Agent();
         private C_App_Settings _appSettings;
+        private readonly C_Ui_Text _uiText;
         private CandidateEvaluationReport _lastAgentReport;
         private CandidateComparisonMatrix _lastMatrix;
 
@@ -56,9 +57,17 @@ namespace CV_Analyser.Frontend.Pages
         public C_Analyser()
         {
             _appSettings = C_App_Settings.Load();
+            _uiText = new C_Ui_Text(_appSettings.LanguageCode);
             C_Theme.SetThemeMode(_appSettings.ThemeMode);
 
             InitializeComponent();
+            _uiText.ApplyControlText(this);
+            _uiText.ApplyMenuText(contextMenuStrip_File.Items);
+            _uiText.ApplyMenuText(contextMenuStrip_Help.Items);
+            folderBrowserDialog_Open.Description = T(folderBrowserDialog_Open.Description);
+            richTextBox_Matrix_Inspector.Text = T(richTextBox_Matrix_Inspector.Text);
+            saveFileDialog_Agent_Report.Title = T(saveFileDialog_Agent_Report.Title);
+            saveFileDialog_Matrix.Title = T(saveFileDialog_Matrix.Title);
             InitializeDynamicControls();
             ApplySettingsToControls();
             ApplyThemeAndIcons();
@@ -66,6 +75,8 @@ namespace CV_Analyser.Frontend.Pages
         #endregion
 
         #region INITIALIZATION & THEME
+        private string T(string text) => _uiText.Get(text);
+
         private void InitializeDynamicControls()
         {
             // Configure quick preset tags in the left rail
@@ -93,11 +104,11 @@ namespace CV_Analyser.Frontend.Pages
                 {
                     if (F_Add_Single_Keyword(presetValue))
                     {
-                        toastBanner_Main.ShowToast("Added criterion: " + presetValue, "info", 2200);
+                        toastBanner_Main.ShowToast(T("Added criterion: ") + presetValue, "info", 2200);
                     }
                     else
                     {
-                        toastBanner_Main.ShowToast("Criterion already in list: " + presetValue, "warning", 2200);
+                        toastBanner_Main.ShowToast(T("Criterion already in list: ") + presetValue, "warning", 2200);
                     }
                 };
                 flowLayoutPanel_Presets.Controls.Add(tagBtn);
@@ -121,14 +132,14 @@ namespace CV_Analyser.Frontend.Pages
             }
 
             // Configure tooltips for shortcuts and policy hints
-            toolTip_Main.SetToolTip(button_Top_Open, "Open Resume Folder (Ctrl+O)");
-            toolTip_Main.SetToolTip(button_Top_Rank, "Rank Candidates (F5)");
-            toolTip_Main.SetToolTip(button_Top_Ai_Audit, "Run 4-Stage Agentic Audit (Ctrl+E)");
-            toolTip_Main.SetToolTip(button_Top_Compare, "Build Comparison Matrix (Ctrl+M)");
-            toolTip_Main.SetToolTip(button_Top_Settings, "Settings & Session API Key (Ctrl+,)");
-            toolTip_Main.SetToolTip(badge_Skipped_Files, "Click to view skipped PDF details");
-            toolTip_Main.SetToolTip(textBox_Filter_Candidates, "Filter ranked candidates by filename");
-            toolTip_Main.SetToolTip(textBox_Folder_Name, "Safe subfolder name for shortlisted CV export");
+            toolTip_Main.SetToolTip(button_Top_Open, T("Open Resume Folder (Ctrl+O)"));
+            toolTip_Main.SetToolTip(button_Top_Rank, T("Rank Candidates (F5)"));
+            toolTip_Main.SetToolTip(button_Top_Ai_Audit, T("Run 4-Stage Agentic Audit (Ctrl+E)"));
+            toolTip_Main.SetToolTip(button_Top_Compare, T("Build Comparison Matrix (Ctrl+M)"));
+            toolTip_Main.SetToolTip(button_Top_Settings, T("Settings & Session API Key (Ctrl+,)"));
+            toolTip_Main.SetToolTip(badge_Skipped_Files, T("Click to view skipped PDF details"));
+            toolTip_Main.SetToolTip(textBox_Filter_Candidates, T("Filter ranked candidates by filename"));
+            toolTip_Main.SetToolTip(textBox_Folder_Name, T("Safe subfolder name for shortlisted CV export"));
 
             CenterWelcomeCard();
         }
@@ -205,9 +216,6 @@ namespace CV_Analyser.Frontend.Pages
             contextMenuStrip_File.Renderer = renderer;
             contextMenuStrip_File.BackColor = C_Theme.SurfaceCard;
             contextMenuStrip_File.ForeColor = C_Theme.TextPrimary;
-            contextMenuStrip_Account.Renderer = renderer;
-            contextMenuStrip_Account.BackColor = C_Theme.SurfaceCard;
-            contextMenuStrip_Account.ForeColor = C_Theme.TextPrimary;
             contextMenuStrip_Help.Renderer = renderer;
             contextMenuStrip_Help.BackColor = C_Theme.SurfaceCard;
             contextMenuStrip_Help.ForeColor = C_Theme.TextPrimary;
@@ -282,19 +290,19 @@ namespace CV_Analyser.Frontend.Pages
             }
             else
             {
-                badge_Ocr_Policy.SetBadge("OCR: Off (Strict ATS)", "neutral");
+                badge_Ocr_Policy.SetBadge(T("OCR: Off (Strict ATS)"), "neutral");
             }
 
             if (_recruiterAgent.IsOnlineMode)
             {
-                string modeText = "AI: Gemini (" + _recruiterAgent.ActiveModel + ")";
+                string modeText = T("AI: Gemini (") + _recruiterAgent.ActiveModel + ")";
                 badge_Ai_Mode.SetBadge(modeText, "success");
-                label_Agent_Mode.Text = "Mode: Gemini (" + _recruiterAgent.ActiveModel + ")";
+                label_Agent_Mode.Text = T("Mode: Gemini (") + _recruiterAgent.ActiveModel + ")";
             }
             else
             {
-                badge_Ai_Mode.SetBadge("AI: Offline Fallback", "warning");
-                label_Agent_Mode.Text = "Mode: Offline Fallback (No API Key)";
+                badge_Ai_Mode.SetBadge(T("AI: Offline Fallback"), "warning");
+                label_Agent_Mode.Text = T("Mode: Offline Fallback (No API Key)");
             }
         }
 
@@ -320,7 +328,7 @@ namespace CV_Analyser.Frontend.Pages
         private void F_Update_Limit_Label()
         {
             int limit = F_Resume_Limit();
-            label_Limit_Value.Text = "Top " + limit.ToString(CultureInfo.InvariantCulture) + " CVs";
+            label_Limit_Value.Text = T("Top ") + limit.ToString(CultureInfo.InvariantCulture) + T(" CVs");
         }
 
         // Opens a folder of PDF resumes (preserved exact reflection signature for tests/resume-matching.cs)
@@ -354,13 +362,13 @@ namespace CV_Analyser.Frontend.Pages
             badge_Skipped_Files.Visible = false;
             dataGridView_Resumes.DataSource = null;
             textBox_Filter_Candidates.Text = string.Empty;
-            label_Filter_Count.Text = "0 shown";
+            label_Filter_Count.Text = T("0 shown");
 
             richTextBox_Agent_Report.Text = string.Empty;
-            badge_Audit_Decision.SetBadge("Not Evaluated", "neutral");
+            badge_Audit_Decision.SetBadge(T("Not Evaluated"), "neutral");
             badge_Audit_Score.SetBadge("— / 100", "neutral");
             badge_Audit_Security.Visible = false;
-            label_Audit_Selected_Cv.Text = "Candidate: " + Path.GetFileNameWithoutExtension(resumes[0]);
+            label_Audit_Selected_Cv.Text = T("Candidate: ") + Path.GetFileNameWithoutExtension(resumes[0]);
             button_Agentic_Evaluate.Enabled = false;
             button_Export_Agent_Report.Enabled = false;
 
@@ -368,8 +376,8 @@ namespace CV_Analyser.Frontend.Pages
             dataGridView_Matrix.Rows.Clear();
             button_Export_Matrix_Html.Enabled = false;
             button_Export_Matrix_Pdf.Enabled = false;
-            label_Matrix_Summary.Text = "Ready to compare up to " + resumes.Count.ToString(CultureInfo.InvariantCulture) + " PDF(s)";
-            richTextBox_Matrix_Inspector.Text = "Click Build Matrix to run multi-candidate rubric comparison.";
+            label_Matrix_Summary.Text = T("Ready to compare up to ") + resumes.Count.ToString(CultureInfo.InvariantCulture) + T(" PDF(s)");
+            richTextBox_Matrix_Inspector.Text = T("Click Build Matrix to run multi-candidate rubric comparison.");
 
             string folderDisplay = Path.GetFileName(Core_Path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
             if (string.IsNullOrWhiteSpace(folderDisplay))
@@ -378,16 +386,16 @@ namespace CV_Analyser.Frontend.Pages
             }
 
             label_Folder_Path.Text = Core_Path;
-            badge_Pdf_Count.SetBadge(resumes.Count.ToString(CultureInfo.InvariantCulture) + " PDFs", "accent");
+            badge_Pdf_Count.SetBadge(resumes.Count.ToString(CultureInfo.InvariantCulture) + T(" PDFs"), "accent");
             label_Folder_Summary.Text = folderDisplay + " (" + resumes.Count.ToString(CultureInfo.InvariantCulture) + " PDFs)";
-            label_Status_Message.Text = "Loaded " + resumes.Count.ToString(CultureInfo.InvariantCulture) + " PDF resume(s) from " + Core_Path;
+            label_Status_Message.Text = T("Loaded ") + resumes.Count.ToString(CultureInfo.InvariantCulture) + T(" PDF resume(s) from ") + Core_Path;
 
             // Reset KPI and podium before ranking
             label_Checked_CVs_Num.Text = resumes.Count.ToString(CultureInfo.InvariantCulture);
             label_Eliminated_CVs_Num.Text = "0";
             label_Mismatched_Keywords_Num.Text = "0";
             label_Top_Score_Num.Text = "—";
-            label_Top_Candidate_Sub.Text = "Ready to rank";
+            label_Top_Candidate_Sub.Text = T("Ready to rank");
             F_Change_Top_Cvs_Score();
 
             card_Welcome.Visible = false;
@@ -398,7 +406,7 @@ namespace CV_Analyser.Frontend.Pages
             button_Top_Compare.Enabled = true;
 
             toastBanner_Main.ShowToast(
-                "Loaded " + resumes.Count.ToString(CultureInfo.InvariantCulture) + " PDF resume(s). Add criteria and press F5 to rank.",
+                T("Loaded ") + resumes.Count.ToString(CultureInfo.InvariantCulture) + T(" PDF resume(s). Add criteria and press F5 to rank."),
                 "info",
                 3500);
 
@@ -430,7 +438,7 @@ namespace CV_Analyser.Frontend.Pages
 
             if (addedCount > 1)
             {
-                toastBanner_Main.ShowToast("Added " + addedCount.ToString(CultureInfo.InvariantCulture) + " screening criteria.", "info", 2500);
+                toastBanner_Main.ShowToast(T("Added ") + addedCount.ToString(CultureInfo.InvariantCulture) + T(" screening criteria."), "info", 2500);
             }
         }
 
@@ -459,7 +467,7 @@ namespace CV_Analyser.Frontend.Pages
         private void F_Update_Keywords_Ui_State()
         {
             int count = listBox_Keywords.Items.Count;
-            label_Keywords_Count.Text = count.ToString(CultureInfo.InvariantCulture) + (count == 1 ? " criterion" : " criteria");
+            label_Keywords_Count.Text = count.ToString(CultureInfo.InvariantCulture) + (count == 1 ? T(" criterion") : T(" criteria"));
             button_Delete.Enabled = count > 0 && listBox_Keywords.SelectedItems.Count > 0;
             button_Clear_Keywords.Enabled = count > 0;
         }
@@ -493,7 +501,7 @@ namespace CV_Analyser.Frontend.Pages
             if (string.IsNullOrWhiteSpace(Core_Path) || Resume_Names == null || Resume_Names.Count == 0)
             {
                 progressBar_Main.Value = 0;
-                toastBanner_Main.ShowToast("Open a folder containing PDF resumes first.", "warning", 4000);
+                toastBanner_Main.ShowToast(T("Open a folder containing PDF resumes first."), "warning", 4000);
                 return;
             }
 
@@ -503,7 +511,7 @@ namespace CV_Analyser.Frontend.Pages
             if (!batch.HasCriteria)
             {
                 progressBar_Main.Value = 0;
-                toastBanner_Main.ShowToast("Enter at least one searchable criterion before ranking.", "warning", 4500);
+                toastBanner_Main.ShowToast(T("Enter at least one searchable criterion before ranking."), "warning", 4500);
                 return;
             }
 
@@ -554,7 +562,7 @@ namespace CV_Analyser.Frontend.Pages
             else
             {
                 label_Top_Score_Num.Text = "—";
-                label_Top_Candidate_Sub.Text = "No text-readable CVs matched";
+                label_Top_Candidate_Sub.Text = T("No text-readable CVs matched");
             }
 
             F_Progress_Step(8);
@@ -566,16 +574,16 @@ namespace CV_Analyser.Frontend.Pages
             int skippedCount = batch.UnreadableFiles.Count + batch.FilesWithoutText.Count;
             if (skippedCount > 0)
             {
-                badge_Skipped_Files.SetBadge("Skipped: " + skippedCount.ToString(CultureInfo.InvariantCulture), "warning");
+                badge_Skipped_Files.SetBadge(T("Skipped: ") + skippedCount.ToString(CultureInfo.InvariantCulture), "warning");
                 badge_Skipped_Files.Visible = true;
 
                 string warningSummary = string.Format(
                     CultureInfo.InvariantCulture,
-                    "Ranked {0} CV(s). Skipped {1} unreadable and {2} image-only PDF(s){3}. Click 'Skipped' badge for names.",
+                    T("Ranked {0} CV(s). Skipped {1} unreadable and {2} image-only PDF(s){3}. Click 'Skipped' badge for names."),
                     resumeNum,
                     batch.UnreadableFiles.Count,
                     batch.FilesWithoutText.Count,
-                    allowOcr ? string.Empty : " (OCR off)");
+                    allowOcr ? string.Empty : T(" (OCR off)"));
                 toastBanner_Main.ShowToast(warningSummary, "warning", 6500);
                 label_Status_Message.Text = warningSummary;
             }
@@ -584,10 +592,10 @@ namespace CV_Analyser.Frontend.Pages
                 badge_Skipped_Files.Visible = false;
                 string okSummary = string.Format(
                     CultureInfo.InvariantCulture,
-                    "Ranked {0} candidate(s) successfully{1}.",
+                    T("Ranked {0} candidate(s) successfully{1}."),
                     resumeNum,
                     batch.OcrExtractedFiles.Count > 0
-                        ? " (" + batch.OcrExtractedFiles.Count.ToString(CultureInfo.InvariantCulture) + " via Gemini OCR)"
+                        ? " (" + batch.OcrExtractedFiles.Count.ToString(CultureInfo.InvariantCulture) + T(" via Gemini OCR)")
                         : string.Empty);
                 toastBanner_Main.ShowToast(okSummary, "success", 3800);
                 label_Status_Message.Text = okSummary;
@@ -601,7 +609,7 @@ namespace CV_Analyser.Frontend.Pages
             if (No_Keywords_Table == null)
             {
                 dataGridView_Resumes.DataSource = null;
-                label_Filter_Count.Text = "0 shown";
+                label_Filter_Count.Text = T("0 shown");
                 button_Clear_Filter.Enabled = false;
                 return;
             }
@@ -626,7 +634,7 @@ namespace CV_Analyser.Frontend.Pages
             dataGridView_Resumes.DataSource = tableToBind;
             label_Filter_Count.Text = string.Format(
                 CultureInfo.InvariantCulture,
-                "{0} of {1}",
+                T("{0} of {1}"),
                 tableToBind.Rows.Count,
                 No_Keywords_Table.Rows.Count);
         }
@@ -668,12 +676,12 @@ namespace CV_Analyser.Frontend.Pages
                 {
                     string name = Data_Table.Rows[i]["Name"] != null ? Data_Table.Rows[i]["Name"].ToString() : "—";
                     string score = Data_Table.Rows[i]["Score"] != null ? Data_Table.Rows[i]["Score"].ToString() : "0";
-                    scoreLabels[i].Text = "Score: " + score + "%";
+                    scoreLabels[i].Text = T("Score: ") + score + "%";
                     nameLabels[i].Text = name;
                 }
                 else
                 {
-                    scoreLabels[i].Text = "Score: —";
+                    scoreLabels[i].Text = T("Score: —");
                     nameLabels[i].Text = "—";
                 }
             }
@@ -686,13 +694,13 @@ namespace CV_Analyser.Frontend.Pages
         {
             if (Data_Table == null || Data_Table.Rows.Count == 0 || string.IsNullOrWhiteSpace(Core_Path))
             {
-                toastBanner_Main.ShowToast("No ranked CVs are available to save.", "warning", 3500);
+                toastBanner_Main.ShowToast(T("No ranked CVs are available to save."), "warning", 3500);
                 return;
             }
 
             if (!C_Path_Guard.IsSafeSubfolderName(textBox_Folder_Name.Text))
             {
-                toastBanner_Main.ShowToast("Enter a valid subfolder name before saving.", "warning", 3500);
+                toastBanner_Main.ShowToast(T("Enter a valid subfolder name before saving."), "warning", 3500);
                 return;
             }
 
@@ -708,7 +716,7 @@ namespace CV_Analyser.Frontend.Pages
                 catch (Exception ex)
                 {
                     C_App.F_Log_Error("F_Save_Result", ex);
-                    toastBanner_Main.ShowToast("Could not create folder: " + ex.Message, "error", 5000);
+                    toastBanner_Main.ShowToast(T("Could not create folder: ") + ex.Message, "error", 5000);
                     return;
                 }
 
@@ -750,7 +758,7 @@ namespace CV_Analyser.Frontend.Pages
                 }
 
                 toastBanner_Main.ShowToast(
-                    "Saved " + copiedCount.ToString(CultureInfo.InvariantCulture) + " ranked CV(s) to " + fullPath,
+                    T("Saved ") + copiedCount.ToString(CultureInfo.InvariantCulture) + T(" ranked CV(s) to ") + fullPath,
                     "success",
                     5000);
             }
@@ -761,7 +769,7 @@ namespace CV_Analyser.Frontend.Pages
         {
             if (string.IsNullOrWhiteSpace(Core_Path) || string.IsNullOrWhiteSpace(p_cv_name))
             {
-                toastBanner_Main.ShowToast("No valid resume file is selected.", "warning", 3500);
+                toastBanner_Main.ShowToast(T("No valid resume file is selected."), "warning", 3500);
                 return;
             }
 
@@ -773,7 +781,7 @@ namespace CV_Analyser.Frontend.Pages
             catch (Exception ex)
             {
                 C_App.F_Log_Error("F_Open_Pdf_Safely", ex);
-                toastBanner_Main.ShowToast("Could not open the PDF file safely: " + ex.Message, "error", 5000);
+                toastBanner_Main.ShowToast(T("Could not open the PDF file safely: ") + ex.Message, "error", 5000);
             }
         }
 
@@ -781,7 +789,7 @@ namespace CV_Analyser.Frontend.Pages
         {
             if (Data_Table == null || p_rank_index < 0 || p_rank_index >= Data_Table.Rows.Count)
             {
-                toastBanner_Main.ShowToast("Selected resume rank is out of range.", "warning", 3500);
+                toastBanner_Main.ShowToast(T("Selected resume rank is out of range."), "warning", 3500);
                 return;
             }
 
@@ -819,7 +827,7 @@ namespace CV_Analyser.Frontend.Pages
             string cvName = F_Resolve_Target_Cv_Name();
             if (string.IsNullOrWhiteSpace(Core_Path) || string.IsNullOrWhiteSpace(cvName))
             {
-                toastBanner_Main.ShowToast("Please open a resume folder and select a candidate PDF first.", "warning", 4000);
+                toastBanner_Main.ShowToast(T("Please open a resume folder and select a candidate PDF first."), "warning", 4000);
                 return;
             }
 
@@ -834,13 +842,13 @@ namespace CV_Analyser.Frontend.Pages
             button_Agentic_Evaluate.Enabled = false;
             button_Cancel_Agentic.Enabled = true;
             button_Export_Agent_Report.Enabled = false;
-            label_Audit_Selected_Cv.Text = "Candidate: " + Path.GetFileNameWithoutExtension(cvName);
-            badge_Audit_Decision.SetBadge("Evaluating...", "info");
+            label_Audit_Selected_Cv.Text = T("Candidate: ") + Path.GetFileNameWithoutExtension(cvName);
+            badge_Audit_Decision.SetBadge(T("Evaluating..."), "info");
             badge_Audit_Score.SetBadge("...", "neutral");
             badge_Audit_Security.Visible = false;
 
             string previousStatus = label_Status_Message.Text;
-            label_Status_Message.Text = "Running 4-stage Agentic Audit on " + cvName + "...";
+            label_Status_Message.Text = T("Running 4-stage Agentic Audit on ") + cvName + "...";
             F_Progress_Step(4);
 
             try
@@ -870,55 +878,55 @@ namespace CV_Analyser.Frontend.Pages
                 }, token);
 
                 _lastAgentReport = report;
-                label_Agent_Mode.Text = "Mode: " + report.EvaluationMode;
+                label_Agent_Mode.Text = T("Mode: ") + T(report.EvaluationMode);
                 richTextBox_Agent_Report.Text = report.ExportMarkdownReport();
 
-                badge_Audit_Decision.SetBadge(report.Decision ?? "Reject", F_Get_Decision_Tone(report.Decision));
+                badge_Audit_Decision.SetBadge(T(report.Decision ?? "Reject"), F_Get_Decision_Tone(report.Decision));
                 badge_Audit_Score.SetBadge(report.Score.ToString(CultureInfo.InvariantCulture) + " / 100", F_Get_Score_Tone(report.Score));
 
                 if (report.InjectionDetected)
                 {
-                    badge_Audit_Security.SetBadge("Injection Flagged", "danger");
+                    badge_Audit_Security.SetBadge(T("Injection Flagged"), "danger");
                     badge_Audit_Security.Visible = true;
                 }
                 else if (report.IsImageOnlyPdfSkipped)
                 {
-                    badge_Audit_Security.SetBadge("Image-Only PDF Skipped", "danger");
+                    badge_Audit_Security.SetBadge(T("Image-Only PDF Skipped"), "danger");
                     badge_Audit_Security.Visible = true;
                 }
                 else if (report.UsedOcrFallback)
                 {
-                    badge_Audit_Security.SetBadge("OCR Fallback Used", "warning");
+                    badge_Audit_Security.SetBadge(T("OCR Fallback Used"), "warning");
                     badge_Audit_Security.Visible = true;
                 }
                 else
                 {
-                    badge_Audit_Security.SetBadge("Verbatim Verified", "success");
+                    badge_Audit_Security.SetBadge(T("Verbatim Verified"), "success");
                     badge_Audit_Security.Visible = true;
                 }
 
                 button_Export_Agent_Report.Enabled = true;
                 string doneMsg = string.Format(
                     CultureInfo.InvariantCulture,
-                    "Agentic Audit finished for {0}: {1}/100 ({2}).",
+                    T("Agentic Audit finished for {0}: {1}/100 ({2})."),
                     cvName,
                     report.Score,
-                    report.Decision);
+                    T(report.Decision));
                 label_Status_Message.Text = doneMsg;
                 toastBanner_Main.ShowToast(doneMsg, report.IsImageOnlyPdfSkipped ? "warning" : "success", 4500);
             }
             catch (OperationCanceledException)
             {
-                badge_Audit_Decision.SetBadge("Canceled", "neutral");
+                badge_Audit_Decision.SetBadge(T("Canceled"), "neutral");
                 label_Status_Message.Text = previousStatus;
-                toastBanner_Main.ShowToast("Agentic Audit was canceled.", "info", 3000);
+                toastBanner_Main.ShowToast(T("Agentic Audit was canceled."), "info", 3000);
             }
             catch (Exception ex)
             {
                 C_App.F_Log_Error("F_Button_Agentic_Evaluate_Click", ex);
-                badge_Audit_Decision.SetBadge("Error", "danger");
+                badge_Audit_Decision.SetBadge(T("Error"), "danger");
                 label_Status_Message.Text = previousStatus;
-                toastBanner_Main.ShowToast("Agentic evaluation failed: " + ex.Message, "error", 5500);
+                toastBanner_Main.ShowToast(T("Agentic evaluation failed: ") + ex.Message, "error", 5500);
             }
             finally
             {
@@ -934,7 +942,7 @@ namespace CV_Analyser.Frontend.Pages
             {
                 _agentCts.Cancel();
                 button_Cancel_Agentic.Enabled = false;
-                label_Status_Message.Text = "Canceling Agentic Audit...";
+                label_Status_Message.Text = T("Canceling Agentic Audit...");
             }
         }
 
@@ -942,7 +950,7 @@ namespace CV_Analyser.Frontend.Pages
         {
             if (_lastAgentReport == null)
             {
-                toastBanner_Main.ShowToast("Run an Agentic Audit first before exporting.", "warning", 3500);
+                toastBanner_Main.ShowToast(T("Run an Agentic Audit first before exporting."), "warning", 3500);
                 return;
             }
 
@@ -951,7 +959,7 @@ namespace CV_Analyser.Frontend.Pages
             string safeBaseName = F_Sanitize_Filename(baseName, "candidate");
 
             saveFileDialog_Agent_Report.Filter =
-                "HTML5 Scorecard (*.html)|*.html|PDF Hiring Report (*.pdf)|*.pdf|Markdown Report (*.md)|*.md|JSON Report (*.json)|*.json";
+                T("HTML5 Scorecard (*.html)|*.html|PDF Hiring Report (*.pdf)|*.pdf|Markdown Report (*.md)|*.md|JSON Report (*.json)|*.json");
             saveFileDialog_Agent_Report.FileName = safeBaseName + "_agent_report";
 
             if (saveFileDialog_Agent_Report.ShowDialog(this) == DialogResult.OK)
@@ -978,12 +986,12 @@ namespace CV_Analyser.Frontend.Pages
                         File.WriteAllText(targetPath, _lastAgentReport.ExportMarkdownReport(), new UTF8Encoding(false));
                     }
 
-                    toastBanner_Main.ShowToast("Exported evaluation scorecard: " + Path.GetFileName(targetPath), "success", 4000);
+                    toastBanner_Main.ShowToast(T("Exported evaluation scorecard: ") + Path.GetFileName(targetPath), "success", 4000);
                 }
                 catch (Exception ex)
                 {
                     C_App.F_Log_Error("F_Button_Export_Agent_Report_Click", ex);
-                    toastBanner_Main.ShowToast("Could not export report: " + ex.Message, "error", 5500);
+                    toastBanner_Main.ShowToast(T("Could not export report: ") + ex.Message, "error", 5500);
                 }
             }
         }
@@ -994,7 +1002,7 @@ namespace CV_Analyser.Frontend.Pages
         {
             if (string.IsNullOrWhiteSpace(Core_Path) || Resume_Names == null || Resume_Names.Count == 0)
             {
-                toastBanner_Main.ShowToast("Open a resume folder first before building a comparison matrix.", "warning", 4000);
+                toastBanner_Main.ShowToast(T("Open a resume folder first before building a comparison matrix."), "warning", 4000);
                 return;
             }
 
@@ -1025,7 +1033,7 @@ namespace CV_Analyser.Frontend.Pages
 
             if (targetFiles.Count == 0)
             {
-                toastBanner_Main.ShowToast("No candidate PDFs are available to compare.", "warning", 3500);
+                toastBanner_Main.ShowToast(T("No candidate PDFs are available to compare."), "warning", 3500);
                 return;
             }
 
@@ -1034,16 +1042,18 @@ namespace CV_Analyser.Frontend.Pages
                 _matrixCts.Cancel();
                 _matrixCts.Dispose();
             }
-            _matrixCts = new CancellationTokenSource();
-            CancellationToken token = _matrixCts.Token;
+            var matrixCancellation = new CancellationTokenSource();
+            _matrixCts = matrixCancellation;
+            CancellationToken token = matrixCancellation.Token;
 
             button_Build_Matrix.Enabled = false;
             button_Cancel_Matrix.Enabled = true;
             button_Export_Matrix_Html.Enabled = false;
             button_Export_Matrix_Pdf.Enabled = false;
-            label_Matrix_Progress.Text = "Starting batch evaluation...";
-            label_Status_Message.Text = "Building comparison matrix for " + targetFiles.Count.ToString(CultureInfo.InvariantCulture) + " candidate(s)...";
+            label_Matrix_Progress.Text = T("Starting batch evaluation...");
+            label_Status_Message.Text = T("Building comparison matrix for ") + targetFiles.Count.ToString(CultureInfo.InvariantCulture) + T(" candidate(s)...");
             progressBar_Main.Value = 5;
+            bool acceptProgress = true;
 
             try
             {
@@ -1053,7 +1063,19 @@ namespace CV_Analyser.Frontend.Pages
 
                 IProgress<BatchEvaluationProgress> progress = new Progress<BatchEvaluationProgress>(delegate(BatchEvaluationProgress p)
                 {
-                    if (IsDisposed || Disposing || p == null)
+                    if (InvokeRequired)
+                    {
+                        if (IsHandleCreated && !IsDisposed && !Disposing)
+                            BeginInvoke((Action)(() => UpdateMatrixProgress(p)));
+                        return;
+                    }
+                    UpdateMatrixProgress(p);
+                });
+
+                void UpdateMatrixProgress(BatchEvaluationProgress p)
+                {
+                    if (!acceptProgress || IsDisposed || Disposing || p == null || token.IsCancellationRequested
+                        || !ReferenceEquals(_matrixCts, matrixCancellation) || button_Build_Matrix.Enabled)
                     {
                         return;
                     }
@@ -1066,7 +1088,7 @@ namespace CV_Analyser.Frontend.Pages
                         p.CompletedCount,
                         p.TotalCount,
                         p.CurrentCandidate ?? string.Empty);
-                });
+                }
 
                 CandidateComparisonMatrix matrix = await C_Candidate_Comparison.EvaluateBatchAsync(
                     _recruiterAgent,
@@ -1078,6 +1100,7 @@ namespace CV_Analyser.Frontend.Pages
                     progress,
                     token);
 
+                acceptProgress = false;
                 _lastMatrix = matrix;
                 F_Populate_Matrix_Grid();
                 F_Apply_Matrix_Cell_Styles();
@@ -1088,10 +1111,10 @@ namespace CV_Analyser.Frontend.Pages
                 int diffCount = matrix.Rows.Count(r => r != null && r.HasDifference);
                 int skippedPdfCount = matrix.Candidates.Count(c => c != null && c.IsImageOnlyPdfSkipped);
 
-                label_Matrix_Progress.Text = "Completed (" + matrix.Candidates.Count.ToString(CultureInfo.InvariantCulture) + " candidates)";
+                label_Matrix_Progress.Text = T("Completed (") + matrix.Candidates.Count.ToString(CultureInfo.InvariantCulture) + T(" candidates)");
                 label_Matrix_Summary.Text = string.Format(
                     CultureInfo.InvariantCulture,
-                    "{0} candidates · {1} criteria · {2} differing",
+                    T("{0} candidates · {1} criteria · {2} differing"),
                     matrix.Candidates.Count,
                     matrix.Rows.Count,
                     diffCount);
@@ -1105,14 +1128,14 @@ namespace CV_Analyser.Frontend.Pages
                 if (skippedPdfCount > 0)
                 {
                     toastBanner_Main.ShowToast(
-                        "Matrix built (" + skippedPdfCount.ToString(CultureInfo.InvariantCulture) + " image-only PDF skipped; OCR off).",
+                        T("Matrix built (") + skippedPdfCount.ToString(CultureInfo.InvariantCulture) + T(" image-only PDF skipped; OCR off)."),
                         "warning",
                         5000);
                 }
                 else
                 {
                     toastBanner_Main.ShowToast(
-                        "Comparison matrix ready for " + matrix.Candidates.Count.ToString(CultureInfo.InvariantCulture) + " candidate(s).",
+                        T("Comparison matrix ready for ") + matrix.Candidates.Count.ToString(CultureInfo.InvariantCulture) + T(" candidate(s)."),
                         "success",
                         4000);
                 }
@@ -1120,15 +1143,17 @@ namespace CV_Analyser.Frontend.Pages
             }
             catch (OperationCanceledException)
             {
-                label_Matrix_Progress.Text = "Canceled";
-                label_Status_Message.Text = "Comparison matrix canceled.";
-                toastBanner_Main.ShowToast("Comparison matrix evaluation was canceled.", "info", 3000);
+                acceptProgress = false;
+                label_Matrix_Progress.Text = T("Canceled");
+                label_Status_Message.Text = T("Comparison matrix canceled.");
+                toastBanner_Main.ShowToast(T("Comparison matrix evaluation was canceled."), "info", 3000);
             }
             catch (Exception ex)
             {
+                acceptProgress = false;
                 C_App.F_Log_Error("F_Button_Build_Matrix_Click", ex);
-                label_Matrix_Progress.Text = "Failed";
-                toastBanner_Main.ShowToast("Comparison matrix failed: " + ex.Message, "error", 5500);
+                label_Matrix_Progress.Text = T("Failed");
+                toastBanner_Main.ShowToast(T("Comparison matrix failed: ") + ex.Message, "error", 5500);
             }
             finally
             {
@@ -1144,7 +1169,7 @@ namespace CV_Analyser.Frontend.Pages
             {
                 _matrixCts.Cancel();
                 button_Cancel_Matrix.Enabled = false;
-                label_Matrix_Progress.Text = "Canceling...";
+                label_Matrix_Progress.Text = T("Canceling...");
             }
         }
 
@@ -1160,14 +1185,14 @@ namespace CV_Analyser.Frontend.Pages
 
             DataGridViewTextBoxColumn critCol = new DataGridViewTextBoxColumn();
             critCol.Name = "col_Criterion";
-            critCol.HeaderText = "Criterion";
+            critCol.HeaderText = T("Criterion");
             critCol.SortMode = DataGridViewColumnSortMode.NotSortable;
             critCol.FillWeight = 130f;
             dataGridView_Matrix.Columns.Add(critCol);
 
             DataGridViewTextBoxColumn weightCol = new DataGridViewTextBoxColumn();
             weightCol.Name = "col_Weight";
-            weightCol.HeaderText = "Weight";
+            weightCol.HeaderText = T("Weight");
             weightCol.SortMode = DataGridViewColumnSortMode.NotSortable;
             weightCol.FillWeight = 65f;
             dataGridView_Matrix.Columns.Add(weightCol);
@@ -1181,9 +1206,9 @@ namespace CV_Analyser.Frontend.Pages
                 candCol.HeaderText = string.Format(
                     CultureInfo.InvariantCulture,
                     "{0} ({1}/100 · {2})",
-                    cand.CandidateName ?? "Candidate",
+                    cand.CandidateName ?? T("Candidate"),
                     cand.Score,
-                    cand.Decision ?? "Reject");
+                    T(cand.Decision ?? "Reject"));
                 candCol.SortMode = DataGridViewColumnSortMode.NotSortable;
                 candCol.FillWeight = 100f;
                 dataGridView_Matrix.Columns.Add(candCol);
@@ -1199,7 +1224,7 @@ namespace CV_Analyser.Frontend.Pages
 
                 gridRow.Cells[0].Value = row.CriterionName ?? string.Empty;
                 gridRow.Cells[1].Value = row.Weight.ToString(CultureInfo.InvariantCulture) + "%"
-                    + (row.IsMandatory ? " · Mandatory" : string.Empty);
+                    + (row.IsMandatory ? T(" · Mandatory") : string.Empty);
 
                 for (int c = 0; c < candidates.Count; c++)
                 {
@@ -1211,23 +1236,23 @@ namespace CV_Analyser.Frontend.Pages
             }
         }
 
-        private static string F_Format_Matrix_Cell_Text(CandidateMatrixCell cell)
+        private string F_Format_Matrix_Cell_Text(CandidateMatrixCell cell)
         {
             if (cell == null)
             {
-                return "Missing";
+                return T("Missing");
             }
 
             string status = cell.Status ?? "Missing";
             if (string.Equals(status, "Skipped", StringComparison.OrdinalIgnoreCase))
             {
-                return "Skipped (Image PDF)";
+                return T("Skipped (Image PDF)");
             }
             if (string.Equals(status, "Missing", StringComparison.OrdinalIgnoreCase))
             {
-                return "Missing";
+                return T("Missing");
             }
-            return status + (cell.QuoteVerified ? " [Verified]" : " [Unverified]");
+            return T(status) + (cell.QuoteVerified ? T(" [Verified]") : T(" [Unverified]"));
         }
 
         private void F_Apply_Matrix_Cell_Styles()
@@ -1256,8 +1281,8 @@ namespace CV_Analyser.Frontend.Pages
 
                 string weightText = modelRow != null
                     ? (modelRow.Weight.ToString(CultureInfo.InvariantCulture) + "%"
-                        + (modelRow.IsMandatory ? " · Mandatory" : string.Empty)
-                        + (isDiff ? " · DIFF" : string.Empty))
+                        + (modelRow.IsMandatory ? T(" · Mandatory") : string.Empty)
+                        + (isDiff ? T(" · DIFF") : string.Empty))
                     : string.Empty;
                 gridRow.Cells[1].Value = weightText;
                 gridRow.Cells[1].Style.BackColor = isDiff ? C_Theme.WarningBg : defaultRowBg;
@@ -1325,11 +1350,11 @@ namespace CV_Analyser.Frontend.Pages
             StringBuilder sb = new StringBuilder();
             sb.AppendFormat(
                 CultureInfo.InvariantCulture,
-                "Criterion: {0}  |  Weight: {1}%{2}{3}{4}",
+                T("Criterion: {0}  |  Weight: {1}%{2}{3}{4}"),
                 row.CriterionName,
                 row.Weight,
-                row.IsMandatory ? "  |  Mandatory" : string.Empty,
-                row.HasDifference ? "  |  DIFFERENCE DETECTED" : string.Empty,
+                row.IsMandatory ? T("  |  Mandatory") : string.Empty,
+                row.HasDifference ? T("  |  DIFFERENCE DETECTED") : string.Empty,
                 Environment.NewLine);
             sb.AppendLine(new string('-', 72));
 
@@ -1341,28 +1366,28 @@ namespace CV_Analyser.Frontend.Pages
 
                 sb.AppendFormat(
                     CultureInfo.InvariantCulture,
-                    "Candidate: {0}  ({1}/100 · {2}){3}",
-                    candidate.CandidateName ?? "Unknown",
+                    T("Candidate: {0}  ({1}/100 · {2}){3}"),
+                    candidate.CandidateName ?? T("Unknown"),
                     candidate.Score,
-                    candidate.Decision ?? "Reject",
+                    T(candidate.Decision ?? "Reject"),
                     Environment.NewLine);
 
                 if (cell != null)
                 {
                     sb.AppendFormat(
                         CultureInfo.InvariantCulture,
-                        "Status: {0}  |  Quote Verification: {1}{2}{2}",
-                        cell.Status ?? "Missing",
-                        cell.QuoteVerified ? "VERIFIED VERBATIM IN PDF" : "None / Unverified",
+                        T("Status: {0}  |  Quote Verification: {1}{2}{2}"),
+                        T(cell.Status ?? "Missing"),
+                        cell.QuoteVerified ? T("VERIFIED VERBATIM IN PDF") : T("None / Unverified"),
                         Environment.NewLine);
 
-                    sb.AppendLine("Verified Quote:");
-                    sb.AppendLine(string.IsNullOrWhiteSpace(cell.Quote) ? "  (No verbatim quote captured for this criterion.)" : "  \"" + cell.Quote.Trim() + "\"");
+                    sb.AppendLine(T("Verified Quote:"));
+                    sb.AppendLine(string.IsNullOrWhiteSpace(cell.Quote) ? T("  (No verbatim quote captured for this criterion.)") : "  \"" + cell.Quote.Trim() + "\"");
                     sb.AppendLine();
 
                     if (!string.IsNullOrWhiteSpace(cell.Rationale))
                     {
-                        sb.AppendLine("Rationale:");
+                        sb.AppendLine(T("Rationale:"));
                         sb.AppendLine("  " + cell.Rationale.Trim());
                         sb.AppendLine();
                     }
@@ -1376,33 +1401,33 @@ namespace CV_Analyser.Frontend.Pages
 
                 if (matchingQuestions.Count > 0)
                 {
-                    sb.AppendLine("Targeted Interview Question(s) for This Criterion:");
+                    sb.AppendLine(T("Targeted Interview Question(s) for This Criterion:"));
                     for (int i = 0; i < matchingQuestions.Count; i++)
                     {
                         InterviewQuestion q = matchingQuestions[i];
-                        sb.AppendFormat(CultureInfo.InvariantCulture, "  • [{0}] {1}{2}", q.GapType ?? "Gap", q.Question, Environment.NewLine);
+                        sb.AppendFormat(CultureInfo.InvariantCulture, "  • [{0}] {1}{2}", T(q.GapType ?? "Gap"), q.Question, Environment.NewLine);
                         if (!string.IsNullOrWhiteSpace(q.WhatToListenFor))
                         {
-                            sb.AppendLine("    What to listen for: " + q.WhatToListenFor);
+                            sb.AppendLine(T("    What to listen for: ") + q.WhatToListenFor);
                         }
                     }
                 }
                 else if (questions.Count > 0)
                 {
-                    sb.AppendLine("Candidate Interview Focus (Top Questions):");
+                    sb.AppendLine(T("Candidate Interview Focus (Top Questions):"));
                     for (int i = 0; i < Math.Min(3, questions.Count); i++)
                     {
                         InterviewQuestion q = questions[i];
-                        sb.AppendFormat(CultureInfo.InvariantCulture, "  • [{0} - {1}] {2}{3}", q.TargetCriterion, q.GapType, q.Question, Environment.NewLine);
+                        sb.AppendFormat(CultureInfo.InvariantCulture, "  • [{0} - {1}] {2}{3}", q.TargetCriterion, T(q.GapType), q.Question, Environment.NewLine);
                         if (!string.IsNullOrWhiteSpace(q.WhatToListenFor))
                         {
-                            sb.AppendLine("    What to listen for: " + q.WhatToListenFor);
+                            sb.AppendLine(T("    What to listen for: ") + q.WhatToListenFor);
                         }
                     }
                 }
                 else
                 {
-                    sb.AppendLine("Targeted Interview Question: All criteria verified — probe system design & ownership depth.");
+                    sb.AppendLine(T("Targeted Interview Question: All criteria verified — probe system design & ownership depth."));
                 }
             }
             else
@@ -1415,14 +1440,14 @@ namespace CV_Analyser.Frontend.Pages
                     string status = cell != null ? cell.Status : "Missing";
                     string quotePreview = (cell != null && !string.IsNullOrWhiteSpace(cell.Quote))
                         ? "\"" + cell.Quote.Trim() + "\""
-                        : "(no quote)";
+                        : T("(no quote)");
                     sb.AppendFormat(
                         CultureInfo.InvariantCulture,
                         "• {0} ({1}/100): {2} {3} — {4}{5}",
                         c.CandidateName,
                         c.Score,
-                        status,
-                        (cell != null && cell.QuoteVerified) ? "[Verified]" : string.Empty,
+                        T(status),
+                        (cell != null && cell.QuoteVerified) ? T("[Verified]") : string.Empty,
                         quotePreview,
                         Environment.NewLine);
                 }
@@ -1443,11 +1468,11 @@ namespace CV_Analyser.Frontend.Pages
         {
             if (_lastMatrix == null)
             {
-                toastBanner_Main.ShowToast("Build a comparison matrix first before exporting.", "warning", 3500);
+                toastBanner_Main.ShowToast(T("Build a comparison matrix first before exporting."), "warning", 3500);
                 return;
             }
 
-            saveFileDialog_Matrix.Filter = "HTML5 Scorecard (*.html)|*.html";
+            saveFileDialog_Matrix.Filter = T("HTML5 Scorecard (*.html)|*.html");
             saveFileDialog_Matrix.FileName = "candidate_comparison_scorecard";
             if (saveFileDialog_Matrix.ShowDialog(this) == DialogResult.OK)
             {
@@ -1455,12 +1480,12 @@ namespace CV_Analyser.Frontend.Pages
                 {
                     string html = C_Scorecard_Exporter.ExportComparisonHtml(_lastMatrix, checkBox_Highlight_Diff.Checked);
                     File.WriteAllText(saveFileDialog_Matrix.FileName, html, new UTF8Encoding(false));
-                    toastBanner_Main.ShowToast("Comparison HTML scorecard exported: " + Path.GetFileName(saveFileDialog_Matrix.FileName), "success", 4000);
+                    toastBanner_Main.ShowToast(T("Comparison HTML scorecard exported: ") + Path.GetFileName(saveFileDialog_Matrix.FileName), "success", 4000);
                 }
                 catch (Exception ex)
                 {
                     C_App.F_Log_Error("F_Button_Export_Matrix_Html_Click", ex);
-                    toastBanner_Main.ShowToast("Could not export HTML scorecard: " + ex.Message, "error", 5500);
+                    toastBanner_Main.ShowToast(T("Could not export HTML scorecard: ") + ex.Message, "error", 5500);
                 }
             }
         }
@@ -1469,23 +1494,23 @@ namespace CV_Analyser.Frontend.Pages
         {
             if (_lastMatrix == null)
             {
-                toastBanner_Main.ShowToast("Build a comparison matrix first before exporting.", "warning", 3500);
+                toastBanner_Main.ShowToast(T("Build a comparison matrix first before exporting."), "warning", 3500);
                 return;
             }
 
-            saveFileDialog_Matrix.Filter = "PDF Hiring Report (*.pdf)|*.pdf";
+            saveFileDialog_Matrix.Filter = T("PDF Hiring Report (*.pdf)|*.pdf");
             saveFileDialog_Matrix.FileName = "candidate_comparison_report";
             if (saveFileDialog_Matrix.ShowDialog(this) == DialogResult.OK)
             {
                 try
                 {
                     C_Scorecard_Exporter.ExportComparisonPdf(_lastMatrix, saveFileDialog_Matrix.FileName, checkBox_Highlight_Diff.Checked);
-                    toastBanner_Main.ShowToast("Comparison PDF report exported: " + Path.GetFileName(saveFileDialog_Matrix.FileName), "success", 4000);
+                    toastBanner_Main.ShowToast(T("Comparison PDF report exported: ") + Path.GetFileName(saveFileDialog_Matrix.FileName), "success", 4000);
                 }
                 catch (Exception ex)
                 {
                     C_App.F_Log_Error("F_Button_Export_Matrix_Pdf_Click", ex);
-                    toastBanner_Main.ShowToast("Could not export PDF report: " + ex.Message, "error", 5500);
+                    toastBanner_Main.ShowToast(T("Could not export PDF report: ") + ex.Message, "error", 5500);
                 }
             }
         }
@@ -1603,7 +1628,7 @@ namespace CV_Analyser.Frontend.Pages
 
             if (string.IsNullOrWhiteSpace(targetFolder) || !F_Open_Resume_Folder(targetFolder))
             {
-                toastBanner_Main.ShowToast("No PDF files found in the dropped folder or selection.", "warning", 4500);
+                toastBanner_Main.ShowToast(T("No PDF files found in the dropped folder or selection."), "warning", 4500);
             }
         }
         #endregion
@@ -1648,10 +1673,10 @@ namespace CV_Analyser.Frontend.Pages
             _lastOcrFiles.Clear();
 
             badge_Skipped_Files.Visible = false;
-            badge_Pdf_Count.SetBadge("0 PDFs", "neutral");
-            label_Folder_Path.Text = "Drop folder or PDFs here...";
-            label_Folder_Summary.Text = "No folder";
-            label_Status_Message.Text = "Welcome to CV Analyser. Open or drop a folder of PDF resumes to begin.";
+            badge_Pdf_Count.SetBadge(T("0 PDFs"), "neutral");
+            label_Folder_Path.Text = T("Drop folder or PDFs here...");
+            label_Folder_Summary.Text = T("No folder");
+            label_Status_Message.Text = T("Welcome to CV Analyser. Open or drop a folder of PDF resumes to begin.");
             progressBar_Main.Value = 0;
 
             textBox_Keyword.Text = string.Empty;
@@ -1659,7 +1684,7 @@ namespace CV_Analyser.Frontend.Pages
             textBox_Filter_Candidates.Text = string.Empty;
             textBox_Job_Description.Text = string.Empty;
             richTextBox_Agent_Report.Text = string.Empty;
-            richTextBox_Matrix_Inspector.Text = "Select any cell in the comparison matrix above to inspect the verified verbatim CV quote, rationale, and targeted interview question.";
+            richTextBox_Matrix_Inspector.Text = T("Select any cell in the comparison matrix above to inspect the verified verbatim CV quote, rationale, and targeted interview question.");
 
             radioButton_False.Checked = true;
             radioButton_True.Checked = false;
@@ -1695,26 +1720,26 @@ namespace CV_Analyser.Frontend.Pages
             button_Sort.Enabled = true;
             button_Top_Rank.Enabled = true;
 
-            label_CV1_Score.Text = "Score: —";
-            label_CV2_Score.Text = "Score: —";
-            label_CV3_Score.Text = "Score: —";
+            label_CV1_Score.Text = T("Score: —");
+            label_CV2_Score.Text = T("Score: —");
+            label_CV3_Score.Text = T("Score: —");
             label_CV1_Name.Text = "—";
             label_CV2_Name.Text = "—";
             label_CV3_Name.Text = "—";
-            label_CV_Name.Text = "Select a candidate row";
-            label_CV_Score.Text = "Score: —";
+            label_CV_Name.Text = T("Select a candidate row");
+            label_CV_Score.Text = T("Score: —");
             label_Matches_Num.Text = "0";
             label_Checked_CVs_Num.Text = "0";
             label_Eliminated_CVs_Num.Text = "0";
             label_Mismatched_Keywords_Num.Text = "0";
             label_Top_Score_Num.Text = "—";
-            label_Top_Candidate_Sub.Text = "Run ranking to score";
-            label_Filter_Count.Text = "0 shown";
-            label_Audit_Selected_Cv.Text = "Candidate: —";
-            label_Matrix_Progress.Text = "Ready";
-            label_Matrix_Summary.Text = "Click Build Matrix to compare top candidates";
+            label_Top_Candidate_Sub.Text = T("Run ranking to score");
+            label_Filter_Count.Text = T("0 shown");
+            label_Audit_Selected_Cv.Text = T("Candidate: —");
+            label_Matrix_Progress.Text = T("Ready");
+            label_Matrix_Summary.Text = T("Click Build Matrix to compare top candidates");
 
-            badge_Audit_Decision.SetBadge("Not Evaluated", "neutral");
+            badge_Audit_Decision.SetBadge(T("Not Evaluated"), "neutral");
             badge_Audit_Score.SetBadge("— / 100", "neutral");
             badge_Audit_Security.Visible = false;
 
@@ -1736,7 +1761,7 @@ namespace CV_Analyser.Frontend.Pages
             {
                 if (!F_Open_Resume_Folder(folderBrowserDialog_Open.SelectedPath))
                 {
-                    toastBanner_Main.ShowToast("No PDF files were found in the selected folder.", "warning", 4500);
+                    toastBanner_Main.ShowToast(T("No PDF files were found in the selected folder."), "warning", 4500);
                 }
             }
         }
@@ -1748,7 +1773,7 @@ namespace CV_Analyser.Frontend.Pages
 
         private void F_Open_Settings_Click(object p_sender, EventArgs p_e)
         {
-            using (C_Settings_Dialog dialog = new C_Settings_Dialog(_appSettings))
+            using (C_Settings_Dialog dialog = new C_Settings_Dialog(_appSettings, _uiText))
             {
                 if (dialog.ShowDialog(this) == DialogResult.OK && dialog.UpdatedSettings != null)
                 {
@@ -1756,11 +1781,10 @@ namespace CV_Analyser.Frontend.Pages
                     C_Theme.SetThemeMode(_appSettings.ThemeMode);
                     ApplySettingsToControls();
                     ApplyThemeAndIcons();
-                    toastBanner_Main.ShowToast(
-                        "Settings applied (" + _appSettings.ThemeMode + " theme, "
-                        + (_appSettings.EnableImagePdfOcrFallback ? "OCR enabled" : "Strict ATS") + ").",
-                        "success",
-                        3500);
+                    string message = _uiText.LanguageCode == _appSettings.LanguageCode
+                        ? T("Settings saved.")
+                        : T("Settings saved. Restart CV Analyser to change the interface language.");
+                    toastBanner_Main.ShowToast(message, "success", 4500);
                 }
             }
         }
@@ -1771,7 +1795,7 @@ namespace CV_Analyser.Frontend.Pages
             string target = F_Resolve_Target_Cv_Name();
             if (!string.IsNullOrWhiteSpace(target))
             {
-                label_Audit_Selected_Cv.Text = "Candidate: " + Path.GetFileNameWithoutExtension(target);
+                label_Audit_Selected_Cv.Text = T("Candidate: ") + Path.GetFileNameWithoutExtension(target);
                 if (!button_Cancel_Agentic.Enabled)
                 {
                     F_Button_Agentic_Evaluate_Click(p_sender, p_e);
@@ -1779,7 +1803,7 @@ namespace CV_Analyser.Frontend.Pages
             }
             else
             {
-                toastBanner_Main.ShowToast("Open a resume folder first to run an Agentic Audit.", "warning", 3500);
+                toastBanner_Main.ShowToast(T("Open a resume folder first to run an Agentic Audit."), "warning", 3500);
             }
         }
 
@@ -1792,7 +1816,7 @@ namespace CV_Analyser.Frontend.Pages
             }
             else if (string.IsNullOrWhiteSpace(Core_Path))
             {
-                toastBanner_Main.ShowToast("Open a resume folder first to build a comparison matrix.", "warning", 3500);
+                toastBanner_Main.ShowToast(T("Open a resume folder first to build a comparison matrix."), "warning", 3500);
             }
         }
 
@@ -1801,49 +1825,20 @@ namespace CV_Analyser.Frontend.Pages
             contextMenuStrip_File.Show(button_Menu_File, new Point(0, button_Menu_File.Height));
         }
 
-        private void F_Button_Menu_Account_Click(object p_sender, EventArgs p_e)
-        {
-            contextMenuStrip_Account.Show(button_Menu_Account, new Point(0, button_Menu_Account.Height));
-        }
-
         private void F_Button_Menu_Help_Click(object p_sender, EventArgs p_e)
         {
             contextMenuStrip_Help.Show(button_Menu_Help, new Point(0, button_Menu_Help.Height));
-        }
-
-        private void F_MenuItem_Account_SignIn_Click(object p_sender, EventArgs p_e)
-        {
-            C_Entry entry = new C_Entry();
-            entry.FormClosed += delegate(object s, FormClosedEventArgs args) { this.Close(); };
-            this.Hide();
-            entry.Show();
-        }
-
-        private void F_MenuItem_Account_Create_Click(object p_sender, EventArgs p_e)
-        {
-            C_Account account = new C_Account();
-            account.FormClosed += delegate(object s, FormClosedEventArgs args) { this.Close(); };
-            this.Hide();
-            account.Show();
-        }
-
-        private void F_MenuItem_Account_ResetPassword_Click(object p_sender, EventArgs p_e)
-        {
-            C_Password password = new C_Password();
-            password.FormClosed += delegate(object s, FormClosedEventArgs args) { this.Close(); };
-            this.Hide();
-            password.Show();
         }
 
         private void F_MenuItem_Help_Started_Click(object p_sender, EventArgs p_e)
         {
             MessageBox.Show(
                 this,
-                "1. Open or drag-and-drop a folder containing candidate PDF resumes (Ctrl+O).\n" +
-                "2. Add screening keywords (single or comma/semicolon/newline separated) or click preset tags.\n" +
-                "3. Press F5 or click 'Rank Candidates' to compute deterministic ATS match scores.\n" +
-                "4. Switch to 'Agentic Gemini 3.8 Audit' (Ctrl+E) for verbatim quote verification and interview questions, or 'Comparison Matrix' (Ctrl+M) to compare top candidates side-by-side.",
-                "Getting Started — CV Analyser",
+                T("1. Open or drag-and-drop a folder containing candidate PDF resumes (Ctrl+O).\n") +
+                T("2. Add screening keywords (single or comma/semicolon/newline separated) or click preset tags.\n") +
+                T("3. Press F5 or click 'Rank Candidates' to compute deterministic ATS match scores.\n") +
+                T("4. Switch to 'Agentic Gemini 3.8 Audit' (Ctrl+E) for verbatim quote verification and interview questions, or 'Comparison Matrix' (Ctrl+M) to compare top candidates side-by-side."),
+                T("Getting Started — CV Analyser"),
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
         }
@@ -1852,16 +1847,16 @@ namespace CV_Analyser.Frontend.Pages
         {
             MessageBox.Show(
                 this,
-                "Keyboard Shortcuts:\n" +
-                "  • Ctrl+O : Open resume folder\n" +
-                "  • F5     : Rank candidates\n" +
-                "  • Ctrl+E : Run Agentic Gemini 3.8 Audit\n" +
-                "  • Ctrl+M : Build Comparison Matrix\n" +
-                "  • Ctrl+, : Open Settings & Session API Key\n" +
-                "  • Delete : Remove selected screening criteria\n\n" +
-                "ATS Policy:\n" +
-                "  Image-only PDFs lack selectable text and are flagged without OCR by default. Enable experimental Gemini OCR fallback in Settings only when reviewing scanned legacy CVs.",
-                "Shortcuts & ATS Tips",
+                T("Keyboard Shortcuts:\n") +
+                T("  • Ctrl+O : Open resume folder\n") +
+                T("  • F5     : Rank candidates\n") +
+                T("  • Ctrl+E : Run Agentic Gemini 3.8 Audit\n") +
+                T("  • Ctrl+M : Build Comparison Matrix\n") +
+                T("  • Ctrl+, : Open Settings & Session API Key\n") +
+                T("  • Delete : Remove selected screening criteria\n\n") +
+                T("ATS Policy:\n") +
+                T("  Image-only PDFs lack selectable text and are flagged without OCR by default. Enable experimental Gemini OCR fallback in Settings only when reviewing scanned legacy CVs."),
+                T("Shortcuts & ATS Tips"),
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
         }
@@ -1871,8 +1866,8 @@ namespace CV_Analyser.Frontend.Pages
             MessageBox.Show(
                 this,
                 C_Constants.APP_NAME + " v" + C_Constants.APP_VERSION + "\n\n" +
-                "ATS-safe PDF resume ranking, Gemini 3.8 Flash 4-stage verbatim evidence auditing, and recruiter committee scorecard export.",
-                "About " + C_Constants.APP_NAME,
+                T("ATS-safe PDF resume ranking, Gemini 3.8 Flash 4-stage verbatim evidence auditing, and recruiter committee scorecard export."),
+                T("About ") + C_Constants.APP_NAME,
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
         }
@@ -1892,11 +1887,11 @@ namespace CV_Analyser.Frontend.Pages
             List<string> lines = new List<string>();
             if (_lastUnreadableFiles.Count > 0)
             {
-                lines.Add("Unreadable PDFs: " + string.Join(", ", _lastUnreadableFiles));
+                lines.Add(T("Unreadable PDFs: ") + string.Join(", ", _lastUnreadableFiles));
             }
             if (_lastFilesWithoutText.Count > 0)
             {
-                lines.Add("Image-only / No selectable text: " + string.Join(", ", _lastFilesWithoutText));
+                lines.Add(T("Image-only / No selectable text: ") + string.Join(", ", _lastFilesWithoutText));
             }
             if (lines.Count > 0)
             {
@@ -1953,7 +1948,7 @@ namespace CV_Analyser.Frontend.Pages
         {
             listBox_Keywords.Items.Clear();
             F_Update_Keywords_Ui_State();
-            toastBanner_Main.ShowToast("Cleared all screening criteria.", "info", 2500);
+            toastBanner_Main.ShowToast(T("Cleared all screening criteria."), "info", 2500);
         }
 
         private void F_TrackBar_Limit_Value_Changed(object p_sender, EventArgs p_e)
@@ -1996,13 +1991,13 @@ namespace CV_Analyser.Frontend.Pages
             if (dataGridView_Resumes.Columns.Contains("Name"))
             {
                 DataGridViewColumn colName = dataGridView_Resumes.Columns["Name"];
-                colName.HeaderText = "Candidate Resume";
+                colName.HeaderText = T("Candidate Resume");
                 colName.FillWeight = 54f;
             }
             if (dataGridView_Resumes.Columns.Contains("Score"))
             {
                 DataGridViewColumn colScore = dataGridView_Resumes.Columns["Score"];
-                colScore.HeaderText = "Match Score";
+                colScore.HeaderText = T("Match Score");
                 colScore.FillWeight = 30f;
                 colScore.MinimumWidth = 120;
             }
@@ -2037,7 +2032,7 @@ namespace CV_Analyser.Frontend.Pages
                 int.TryParse(dataGridView_Resumes.SelectedRows[0].Cells["Score"].Value.ToString(), out score);
                 string[] keywords = C_Query_Resume.F_Select_Keywords(cvName).Split('\n');
 
-                label_CV_Score.Text = "Score: " + score.ToString(CultureInfo.InvariantCulture) + "%";
+                label_CV_Score.Text = T("Score: ") + score.ToString(CultureInfo.InvariantCulture) + "%";
                 label_CV_Name.Text = cvName;
                 List<string> matched = keywords.Where(x => !string.IsNullOrEmpty(x)).ToList();
                 listBox_Mathces_Keywords.DataSource = matched;
@@ -2045,13 +2040,13 @@ namespace CV_Analyser.Frontend.Pages
 
                 if (!button_Cancel_Agentic.Enabled)
                 {
-                    label_Audit_Selected_Cv.Text = "Candidate: " + Path.GetFileNameWithoutExtension(cvName);
+                    label_Audit_Selected_Cv.Text = T("Candidate: ") + Path.GetFileNameWithoutExtension(cvName);
                 }
             }
             else
             {
-                label_CV_Name.Text = "Select a candidate row";
-                label_CV_Score.Text = "Score: —";
+                label_CV_Name.Text = T("Select a candidate row");
+                label_CV_Score.Text = T("Score: —");
                 listBox_Mathces_Keywords.DataSource = null;
                 label_Matches_Num.Text = "0";
             }
@@ -2067,7 +2062,7 @@ namespace CV_Analyser.Frontend.Pages
                 || dataGridView_Resumes.SelectedRows[0].Cells["Name"] == null
                 || dataGridView_Resumes.SelectedRows[0].Cells["Name"].Value == null)
             {
-                toastBanner_Main.ShowToast("Select a candidate row first.", "warning", 3000);
+                toastBanner_Main.ShowToast(T("Select a candidate row first."), "warning", 3000);
                 return;
             }
 

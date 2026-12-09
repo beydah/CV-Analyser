@@ -22,6 +22,7 @@ namespace CV_Analyser.Backend.Core
     {
         #region CONSTANTS
         public const string DefaultThemeMode = "Light";
+        public const string DefaultLanguageCode = "en";
         public const int DefaultCandidateLimitValue = 10;
         public const int DefaultMaxOcrPdfBytesValue = 15 * 1024 * 1024;
         public const string DefaultPreferredModel = "gemini-3.8-flash";
@@ -46,6 +47,7 @@ namespace CV_Analyser.Backend.Core
         #region PROPERTIES
         public bool EnableImagePdfOcrFallback { get; set; }
         public string ThemeMode { get; set; }
+        public string LanguageCode { get; set; }
         public int DefaultCandidateLimit { get; set; }
         public int MaxOcrPdfBytes { get; set; }
         public bool HighlightMatrixDifferences { get; set; }
@@ -199,6 +201,7 @@ namespace CV_Analyser.Backend.Core
         {
             EnableImagePdfOcrFallback = false;
             ThemeMode = DefaultThemeMode;
+            LanguageCode = DefaultLanguageCode;
             DefaultCandidateLimit = DefaultCandidateLimitValue;
             MaxOcrPdfBytes = DefaultMaxOcrPdfBytesValue;
             HighlightMatrixDifferences = true;
@@ -209,6 +212,10 @@ namespace CV_Analyser.Backend.Core
         #region HELPERS
         private void NormalizeValues()
         {
+            LanguageCode = string.Equals(LanguageCode?.Trim(), "tr", StringComparison.OrdinalIgnoreCase)
+                ? "tr"
+                : DefaultLanguageCode;
+
             if (string.IsNullOrWhiteSpace(ThemeMode))
             {
                 ThemeMode = DefaultThemeMode;

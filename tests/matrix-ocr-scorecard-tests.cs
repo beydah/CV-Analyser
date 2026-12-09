@@ -10,8 +10,7 @@ using System.Threading.Tasks;
 using CV_Analyser.Backend.AI;
 using CV_Analyser.Backend.Core;
 using CV_Analyser.Backend.Resume;
-using iTextSharp.text;
-using iTextSharp.text.pdf;
+using UglyToad.PdfPig;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -76,28 +75,6 @@ namespace CV_Analyser.Tests
             }
         }
 
-        private static void WriteTextPdf(string path, string content)
-        {
-            using (var document = new Document())
-            {
-                PdfWriter.GetInstance(document, File.Create(path));
-                document.Open();
-                document.Add(new Paragraph(content));
-            }
-        }
-
-        private static void WriteImageOnlyPdf(string path)
-        {
-            using (var document = new Document())
-            {
-                PdfWriter writer = PdfWriter.GetInstance(document, File.Create(path));
-                document.Open();
-                PdfContentByte cb = writer.DirectContent;
-                cb.Rectangle(40f, 680f, 180f, 60f);
-                cb.Stroke();
-            }
-        }
-
         private static void TestDefaultSettingsAndSessionKeySafety(string tempDir)
         {
             var fresh = new C_App_Settings();
@@ -148,7 +125,7 @@ namespace CV_Analyser.Tests
 
                 string imageOnlyName = "scanned_resume.pdf";
                 string imageOnlyPath = Path.Combine(pdfFolder, imageOnlyName);
-                WriteImageOnlyPdf(imageOnlyPath);
+                PdfFixture.Write(imageOnlyPath, null);
 
                 var criteria = new[] { "C#", "SQL", "Docker" };
 
@@ -290,11 +267,11 @@ namespace CV_Analyser.Tests
             string batchDir = Path.Combine(tempDir, "matrix_pdfs");
             Directory.CreateDirectory(batchDir);
 
-            WriteTextPdf(Path.Combine(batchDir, "alice_senior.pdf"),
+            PdfFixture.Write(Path.Combine(batchDir, "alice_senior.pdf"),
                 "Alice Senior\nExperienced in C#, SQL, and Kubernetes production clusters.");
-            WriteTextPdf(Path.Combine(batchDir, "bob_mid.pdf"),
+            PdfFixture.Write(Path.Combine(batchDir, "bob_mid.pdf"),
                 "Bob Mid\nBuilt C# services and SQL reporting tools.");
-            WriteTextPdf(Path.Combine(batchDir, "carol_junior.pdf"),
+            PdfFixture.Write(Path.Combine(batchDir, "carol_junior.pdf"),
                 "Carol Candidate\nBuilt C# console utilities.");
 
             using (var offlineClient = new C_Gemini_Client(null, string.Empty, "gemini-3.8-flash"))
@@ -370,7 +347,7 @@ namespace CV_Analyser.Tests
                 && bytes[4] == 0x2D,
                 label + " must start with %PDF- magic header.");
 
-            using (var reader = new PdfReader(pdfPath))
+            using (var reader = PdfDocument.Open(pdfPath))
             {
                 Check(reader.NumberOfPages >= 1, label + " must contain at least 1 PDF page.");
             }

@@ -63,11 +63,11 @@ namespace CV_Analyser.Tests
             try
             {
                 Console.WriteLine("=== [1/5] Running ResumeMatchingTest ===");
-                ResumeMatchingTest.Main(resumeArgs);
+                ResumeMatchingTest.Run(resumeArgs, screenshotsDir);
                 passed++;
 
-                Console.WriteLine("=== [2/5] Running SecurityAuthTests ===");
-                SecurityAuthTests.RunAll();
+                Console.WriteLine("=== [2/5] Running PathSafetyTests ===");
+                PathSafetyTests.RunAll();
                 passed++;
 
                 Console.WriteLine("=== [3/5] Running AgenticRecruiterTests ===");

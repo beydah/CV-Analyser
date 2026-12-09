@@ -1,7 +1,7 @@
 #region HEADER
 // File: scorecard_exporter.cs
 // Project: CV_Analyser
-// Description: Standalone XSS-safe HTML5 and iTextSharp PDF scorecard exporters for single and multi-candidate evaluations
+// Description: Standalone XSS-safe HTML5 and PDFsharp PDF scorecard exporters for single and multi-candidate evaluations
 #endregion
 
 #region LIBRARIES
@@ -12,9 +12,9 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Text;
-using iTextSharp.text;
-using iTextSharp.text.pdf;
-using PdfFont = iTextSharp.text.Font;
+using PdfSharp;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf;
 #endregion
 
 namespace CV_Analyser.Backend.AI
@@ -22,25 +22,26 @@ namespace CV_Analyser.Backend.AI
     #region EXPORTER
     /// <summary>
     /// Exports single-candidate and multi-candidate comparison scorecards to standalone HTML5 (A4 print-ready)
-    /// and local PDF hiring reports via iTextSharp.
+    /// and local PDF hiring reports via PDFsharp.
     /// </summary>
     public static class C_Scorecard_Exporter
     {
         #region CONSTANTS
-        private static readonly BaseColor PdfBgMuted = new BaseColor(249, 250, 251);
-        private static readonly BaseColor PdfHeaderBg = new BaseColor(243, 244, 246);
-        private static readonly BaseColor PdfBorderLine = new BaseColor(229, 231, 235);
-        private static readonly BaseColor PdfTextPrimary = new BaseColor(17, 24, 39);
-        private static readonly BaseColor PdfTextSecondary = new BaseColor(75, 85, 99);
-        private static readonly BaseColor PdfTextMuted = new BaseColor(107, 114, 128);
-        private static readonly BaseColor PdfAccent = new BaseColor(37, 99, 235);
-        private static readonly BaseColor PdfDiffBg = new BaseColor(255, 251, 235);
-        private static readonly BaseColor PdfSuccessBg = new BaseColor(236, 253, 245);
-        private static readonly BaseColor PdfSuccessFg = new BaseColor(6, 95, 70);
-        private static readonly BaseColor PdfWarnBg = new BaseColor(255, 251, 235);
-        private static readonly BaseColor PdfWarnFg = new BaseColor(146, 64, 14);
-        private static readonly BaseColor PdfDangerBg = new BaseColor(254, 242, 242);
-        private static readonly BaseColor PdfDangerFg = new BaseColor(153, 27, 27);
+        private static readonly XColor PdfBgWhite = XColor.FromArgb(255, 255, 255);
+        private static readonly XColor PdfBgMuted = XColor.FromArgb(249, 250, 251);
+        private static readonly XColor PdfHeaderBg = XColor.FromArgb(243, 244, 246);
+        private static readonly XColor PdfBorderLine = XColor.FromArgb(229, 231, 235);
+        private static readonly XColor PdfTextPrimary = XColor.FromArgb(17, 24, 39);
+        private static readonly XColor PdfTextSecondary = XColor.FromArgb(75, 85, 99);
+        private static readonly XColor PdfTextMuted = XColor.FromArgb(107, 114, 128);
+        private static readonly XColor PdfAccent = XColor.FromArgb(37, 99, 235);
+        private static readonly XColor PdfDiffBg = XColor.FromArgb(255, 251, 235);
+        private static readonly XColor PdfSuccessBg = XColor.FromArgb(236, 253, 245);
+        private static readonly XColor PdfSuccessFg = XColor.FromArgb(6, 95, 70);
+        private static readonly XColor PdfWarnBg = XColor.FromArgb(255, 251, 235);
+        private static readonly XColor PdfWarnFg = XColor.FromArgb(146, 64, 14);
+        private static readonly XColor PdfDangerBg = XColor.FromArgb(254, 242, 242);
+        private static readonly XColor PdfDangerFg = XColor.FromArgb(153, 27, 27);
         #endregion
 
         #region PUBLIC HTML EXPORTS
@@ -511,7 +512,7 @@ namespace CV_Analyser.Backend.AI
 
         #region PUBLIC PDF EXPORTS
         /// <summary>
-        /// Generates a local PDF hiring comparison report using iTextSharp with Unicode font support.
+        /// Generates a local A4 Landscape PDF hiring comparison report using PDFsharp with Unicode font support.
         /// </summary>
         public static void ExportComparisonPdf(
             CandidateComparisonMatrix matrix,
@@ -537,25 +538,18 @@ namespace CV_Analyser.Backend.AI
                 .ToList();
 
             PdfFontPack fonts = CreatePdfFonts();
-            Rectangle pageSize = candidates.Count > 2 ? PageSize.A4.Rotate() : PageSize.A4;
 
-            using (var stream = new FileStream(outputPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            using (var document = new PdfDocument())
             {
-                var document = new Document(pageSize, 28f, 28f, 30f, 30f);
-                PdfWriter writer = PdfWriter.GetInstance(document, stream);
-                writer.CloseStream = false;
-
-                document.Open();
-                try
+                document.Info.Title = "Candidate Comparison Report";
+                using (var writer = new PdfLayoutWriter(document, PageOrientation.Landscape, 28.0, 28.0, 30.0, 30.0))
                 {
-                    AddPdfSectionEyebrow(document, "RECRUITER COMMITTEE SCORECARD", fonts);
-                    AddPdfTitle(document, "Candidate Comparison Report", fonts);
+                    writer.DrawParagraph("RECRUITER COMMITTEE SCORECARD", fonts.Eyebrow, PdfTextMuted, 0.0, 2.0);
+                    writer.DrawParagraph("Candidate Comparison Report", fonts.Title, PdfTextPrimary, 0.0, 6.0);
 
                     if (!string.IsNullOrWhiteSpace(matrix.RoleSummary))
                     {
-                        var rolePara = new Paragraph(matrix.RoleSummary, fonts.Body);
-                        rolePara.SpacingAfter = 6f;
-                        document.Add(rolePara);
+                        writer.DrawParagraph(matrix.RoleSummary, fonts.Body, PdfTextPrimary, 0.0, 6.0);
                     }
 
                     string metaLine = string.Format(
@@ -564,77 +558,65 @@ namespace CV_Analyser.Backend.AI
                         candidates.Count,
                         rows.Count,
                         FormatUtc(matrix.GeneratedAtUtc));
-                    var metaPara = new Paragraph(metaLine, fonts.MutedSmall);
-                    metaPara.SpacingAfter = 10f;
-                    document.Add(metaPara);
+                    writer.DrawParagraph(metaLine, fonts.MutedSmall, PdfTextMuted, 0.0, 10.0);
 
                     // Audit warnings (OCR / Prompt Injection / Skipped Image-Only PDF)
-                    AddComparisonAuditBoxPdf(document, candidates, fonts);
+                    AddComparisonAuditBoxPdf(writer, candidates, fonts);
 
                     // Candidate ranking table
                     if (candidates.Count > 0)
                     {
-                        AddPdfSubheading(document, "Candidate Ranking Summary", fonts);
-                        var rankTable = new PdfPTable(5);
-                        rankTable.WidthPercentage = 100f;
-                        rankTable.HeaderRows = 1;
-                        rankTable.SetWidths(new float[] { 8f, 28f, 12f, 16f, 36f });
-                        rankTable.SpacingAfter = 12f;
-
-                        AddPdfHeaderCell(rankTable, "Rank", fonts);
-                        AddPdfHeaderCell(rankTable, "Candidate", fonts);
-                        AddPdfHeaderCell(rankTable, "Score", fonts);
-                        AddPdfHeaderCell(rankTable, "Decision", fonts);
-                        AddPdfHeaderCell(rankTable, "Audit & Evaluation Mode", fonts);
+                        writer.DrawParagraph("Candidate Ranking Summary", fonts.Subheading, PdfTextPrimary, 6.0, 5.0);
+                        var rankHeaders = new[] { "Rank", "Candidate", "Score", "Decision", "Audit & Evaluation Mode" };
+                        var rankWidths = new[] { 8.0, 28.0, 12.0, 16.0, 36.0 };
+                        var rankRows = new List<PdfTableRow>();
 
                         for (int i = 0; i < candidates.Count; i++)
                         {
                             CandidateEvaluationReport c = candidates[i];
-                            AddPdfBodyCell(rankTable, "#" + (i + 1).ToString(CultureInfo.InvariantCulture), fonts.BodyBold, BaseColor.WHITE);
-                            AddPdfBodyCell(rankTable, c.CandidateName ?? "Unknown", fonts.BodyBold, BaseColor.WHITE);
-                            AddPdfBodyCell(rankTable, c.Score.ToString(CultureInfo.InvariantCulture) + " / 100", fonts.Body, BaseColor.WHITE);
-                            AddPdfBodyCell(rankTable, c.Decision ?? "Reject", fonts.BodyBold, GetPdfDecisionBg(c.Decision));
-                            AddPdfBodyCell(rankTable, BuildCandidateAuditTagsText(c), fonts.BodySmall, BaseColor.WHITE);
+                            var tableRow = new PdfTableRow();
+                            tableRow.Cells.Add(new PdfCellSpec("#" + (i + 1).ToString(CultureInfo.InvariantCulture), fonts.BodyBold, PdfTextPrimary, PdfBgWhite));
+                            tableRow.Cells.Add(new PdfCellSpec(c.CandidateName ?? "Unknown", fonts.BodyBold, PdfTextPrimary, PdfBgWhite));
+                            tableRow.Cells.Add(new PdfCellSpec(c.Score.ToString(CultureInfo.InvariantCulture) + " / 100", fonts.Body, PdfTextPrimary, PdfBgWhite));
+                            tableRow.Cells.Add(new PdfCellSpec(c.Decision ?? "Reject", fonts.BodyBold, PdfTextPrimary, GetPdfDecisionBg(c.Decision)));
+                            tableRow.Cells.Add(new PdfCellSpec(BuildCandidateAuditTagsText(c), fonts.BodySmall, PdfTextSecondary, PdfBgWhite));
+                            rankRows.Add(tableRow);
                         }
 
-                        document.Add(rankTable);
+                        writer.DrawTable(rankWidths, rankHeaders, rankRows, fonts, 12.0);
                     }
 
                     // Side-by-side matrix table
                     if (candidates.Count > 0 && rows.Count > 0)
                     {
-                        AddPdfSubheading(document, "Side-by-Side Criterion Matrix", fonts);
+                        writer.DrawParagraph("Side-by-Side Criterion Matrix", fonts.Subheading, PdfTextPrimary, 6.0, 5.0);
                         int colCount = 1 + candidates.Count;
-                        var matrixTable = new PdfPTable(colCount);
-                        matrixTable.WidthPercentage = 100f;
-                        matrixTable.HeaderRows = 1;
-                        matrixTable.SpacingAfter = 12f;
-
-                        float[] widths = new float[colCount];
-                        widths[0] = 22f;
-                        float candWidth = 78f / Math.Max(1, candidates.Count);
+                        var matrixWidths = new double[colCount];
+                        matrixWidths[0] = 22.0;
+                        double candWidth = 78.0 / Math.Max(1, candidates.Count);
                         for (int i = 1; i < colCount; i++)
                         {
-                            widths[i] = candWidth;
+                            matrixWidths[i] = candWidth;
                         }
-                        matrixTable.SetWidths(widths);
 
-                        AddPdfHeaderCell(matrixTable, "Criterion", fonts);
-                        foreach (CandidateEvaluationReport c in candidates)
+                        var matrixHeaders = new string[colCount];
+                        matrixHeaders[0] = "Criterion";
+                        for (int i = 0; i < candidates.Count; i++)
                         {
-                            string header = string.Format(
+                            CandidateEvaluationReport c = candidates[i];
+                            matrixHeaders[i + 1] = string.Format(
                                 CultureInfo.InvariantCulture,
                                 "{0}\n({1}/100 - {2})",
                                 c.CandidateName ?? "Unknown",
                                 c.Score,
                                 c.Decision ?? "Reject");
-                            AddPdfHeaderCell(matrixTable, header, fonts);
                         }
 
+                        var matrixRows = new List<PdfTableRow>();
                         foreach (CriterionMatrixRow row in rows)
                         {
                             bool isDiff = highlightDifferences && row.HasDifference;
-                            BaseColor rowBg = isDiff ? PdfDiffBg : BaseColor.WHITE;
+                            XColor rowBg = isDiff ? PdfDiffBg : PdfBgWhite;
 
                             string critLabel = string.Format(
                                 CultureInfo.InvariantCulture,
@@ -643,55 +625,54 @@ namespace CV_Analyser.Backend.AI
                                 row.Weight,
                                 row.IsMandatory ? " | Mandatory" : string.Empty,
                                 isDiff ? " | DIFF" : string.Empty);
-                            AddPdfBodyCell(matrixTable, critLabel, fonts.BodySmallBold, rowBg);
+
+                            var tableRow = new PdfTableRow();
+                            tableRow.Cells.Add(new PdfCellSpec(critLabel, fonts.BodySmallBold, PdfTextPrimary, rowBg));
 
                             List<CandidateMatrixCell> cells = row.Cells ?? new List<CandidateMatrixCell>();
                             for (int i = 0; i < candidates.Count; i++)
                             {
                                 CandidateMatrixCell cell = i < cells.Count ? cells[i] : null;
                                 string cellText = FormatMatrixCellForPdf(cell);
-                                AddPdfBodyCell(matrixTable, cellText, fonts.BodySmall, rowBg);
+                                tableRow.Cells.Add(new PdfCellSpec(cellText, fonts.BodySmall, PdfTextSecondary, rowBg));
                             }
+
+                            matrixRows.Add(tableRow);
                         }
 
-                        document.Add(matrixTable);
+                        writer.DrawTable(matrixWidths, matrixHeaders, matrixRows, fonts, 12.0);
                     }
 
                     // Candidate interview questions & red flags
                     foreach (CandidateEvaluationReport c in candidates)
                     {
-                        AddPdfSubheading(
-                            document,
+                        writer.DrawParagraph(
                             string.Format(
                                 CultureInfo.InvariantCulture,
                                 "{0} ({1}/100 - {2})",
                                 c.CandidateName ?? "Unknown Candidate",
                                 c.Score,
                                 c.Decision ?? "Reject"),
-                            fonts);
+                            fonts.Subheading,
+                            PdfTextPrimary,
+                            6.0,
+                            4.0);
 
                         if (!string.IsNullOrWhiteSpace(c.ExecutiveSummary))
                         {
-                            var summaryPara = new Paragraph(c.ExecutiveSummary, fonts.Body);
-                            summaryPara.SpacingAfter = 5f;
-                            document.Add(summaryPara);
+                            writer.DrawParagraph(c.ExecutiveSummary, fonts.Body, PdfTextPrimary, 0.0, 5.0);
                         }
 
-                        AddCandidateRedFlagsAndQuestionsPdf(document, c, fonts);
+                        AddCandidateRedFlagsAndQuestionsPdf(writer, c, fonts);
                     }
                 }
-                finally
-                {
-                    if (document.IsOpen())
-                    {
-                        document.Close();
-                    }
-                }
+
+                document.Save(outputPath);
             }
         }
 
         /// <summary>
-        /// Generates a local PDF evaluation scorecard for a single candidate using iTextSharp with Unicode font support.
+        /// Generates a local A4 Portrait PDF evaluation scorecard for a single candidate using PDFsharp with Unicode font support.
         /// </summary>
         public static void ExportSingleCandidatePdf(CandidateEvaluationReport report, string outputPath)
         {
@@ -708,88 +689,64 @@ namespace CV_Analyser.Backend.AI
 
             PdfFontPack fonts = CreatePdfFonts();
 
-            using (var stream = new FileStream(outputPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            using (var document = new PdfDocument())
             {
-                var document = new Document(PageSize.A4, 32f, 32f, 34f, 34f);
-                PdfWriter writer = PdfWriter.GetInstance(document, stream);
-                writer.CloseStream = false;
-
-                document.Open();
-                try
+                document.Info.Title = "Candidate Evaluation Scorecard - " + (report.CandidateName ?? "Candidate");
+                using (var writer = new PdfLayoutWriter(document, PageOrientation.Portrait, 32.0, 32.0, 34.0, 34.0))
                 {
-                    AddPdfSectionEyebrow(document, "AGENTIC RECRUITER SCORECARD", fonts);
-                    AddPdfTitle(document, report.CandidateName ?? "Unknown Candidate", fonts);
+                    writer.DrawParagraph("AGENTIC RECRUITER SCORECARD", fonts.Eyebrow, PdfTextMuted, 0.0, 2.0);
+                    writer.DrawParagraph(report.CandidateName ?? "Unknown Candidate", fonts.Title, PdfTextPrimary, 0.0, 6.0);
 
                     if (report.Rubric != null && !string.IsNullOrWhiteSpace(report.Rubric.RoleSummary))
                     {
-                        var rolePara = new Paragraph("Role: " + report.Rubric.RoleSummary, fonts.Body);
-                        rolePara.SpacingAfter = 6f;
-                        document.Add(rolePara);
+                        writer.DrawParagraph("Role: " + report.Rubric.RoleSummary, fonts.Body, PdfTextPrimary, 0.0, 6.0);
                     }
 
                     // Metadata summary grid
-                    var metaTable = new PdfPTable(4);
-                    metaTable.WidthPercentage = 100f;
-                    metaTable.SetWidths(new float[] { 20f, 25f, 25f, 30f });
-                    metaTable.SpacingAfter = 10f;
+                    var metaHeaders = new[] { "Weighted Score", "Decision", "Evaluation Mode", "Evaluated (UTC)" };
+                    var metaWidths = new[] { 20.0, 25.0, 25.0, 30.0 };
+                    var metaRow = new PdfTableRow();
+                    metaRow.Cells.Add(new PdfCellSpec(report.Score.ToString(CultureInfo.InvariantCulture) + " / 100", fonts.BodyBold, PdfTextPrimary, PdfBgWhite));
+                    metaRow.Cells.Add(new PdfCellSpec(report.Decision ?? "Reject", fonts.BodyBold, PdfTextPrimary, GetPdfDecisionBg(report.Decision)));
+                    metaRow.Cells.Add(new PdfCellSpec((report.EvaluationMode ?? "Unknown") + " (" + (report.ModelUsed ?? string.Empty) + ")", fonts.BodySmall, PdfTextSecondary, PdfBgWhite));
+                    metaRow.Cells.Add(new PdfCellSpec(FormatUtc(report.EvaluatedAtUtc), fonts.BodySmall, PdfTextSecondary, PdfBgWhite));
 
-                    AddPdfHeaderCell(metaTable, "Weighted Score", fonts);
-                    AddPdfHeaderCell(metaTable, "Decision", fonts);
-                    AddPdfHeaderCell(metaTable, "Evaluation Mode", fonts);
-                    AddPdfHeaderCell(metaTable, "Evaluated (UTC)", fonts);
-
-                    AddPdfBodyCell(metaTable, report.Score.ToString(CultureInfo.InvariantCulture) + " / 100", fonts.BodyBold, BaseColor.WHITE);
-                    AddPdfBodyCell(metaTable, report.Decision ?? "Reject", fonts.BodyBold, GetPdfDecisionBg(report.Decision));
-                    AddPdfBodyCell(metaTable, (report.EvaluationMode ?? "Unknown") + " (" + (report.ModelUsed ?? string.Empty) + ")", fonts.BodySmall, BaseColor.WHITE);
-                    AddPdfBodyCell(metaTable, FormatUtc(report.EvaluatedAtUtc), fonts.BodySmall, BaseColor.WHITE);
-                    document.Add(metaTable);
+                    writer.DrawTable(metaWidths, metaHeaders, new List<PdfTableRow> { metaRow }, fonts, 10.0);
 
                     // Audit warnings
-                    AddSingleAuditBoxPdf(document, report, fonts);
+                    AddSingleAuditBoxPdf(writer, report, fonts);
 
                     // Executive summary
-                    AddPdfSubheading(document, "Executive Summary", fonts);
-                    var execPara = new Paragraph(
+                    writer.DrawParagraph("Executive Summary", fonts.Subheading, PdfTextPrimary, 6.0, 4.0);
+                    writer.DrawParagraph(
                         string.IsNullOrWhiteSpace(report.ExecutiveSummary)
                             ? "No executive summary recorded."
                             : report.ExecutiveSummary,
-                        fonts.Body);
-                    execPara.SpacingAfter = 10f;
-                    document.Add(execPara);
+                        fonts.Body,
+                        PdfTextPrimary,
+                        0.0,
+                        10.0);
 
                     // Rubric & Evidence table
-                    AddPdfSubheading(document, "Weighted Rubric & Verified Evidence", fonts);
+                    writer.DrawParagraph("Weighted Rubric & Verified Evidence", fonts.Subheading, PdfTextPrimary, 6.0, 5.0);
                     List<EvidenceItem> evidence = (report.Evidence ?? new List<EvidenceItem>()).Where(e => e != null).ToList();
                     if (evidence.Count == 0)
                     {
-                        var emptyPara = new Paragraph("No criterion evidence items were recorded.", fonts.MutedSmall);
-                        emptyPara.SpacingAfter = 10f;
-                        document.Add(emptyPara);
+                        writer.DrawParagraph("No criterion evidence items were recorded.", fonts.MutedSmall, PdfTextMuted, 0.0, 10.0);
                     }
                     else
                     {
-                        var evTable = new PdfPTable(4);
-                        evTable.WidthPercentage = 100f;
-                        evTable.HeaderRows = 1;
-                        evTable.SetWidths(new float[] { 22f, 10f, 18f, 50f });
-                        evTable.SpacingAfter = 12f;
-
-                        AddPdfHeaderCell(evTable, "Criterion", fonts);
-                        AddPdfHeaderCell(evTable, "Weight", fonts);
-                        AddPdfHeaderCell(evTable, "Status & Quote Check", fonts);
-                        AddPdfHeaderCell(evTable, "Verbatim Quote & Rationale", fonts);
+                        var evHeaders = new[] { "Criterion", "Weight", "Status & Quote Check", "Verbatim Quote & Rationale" };
+                        var evWidths = new[] { 22.0, 10.0, 18.0, 50.0 };
+                        var evRows = new List<PdfTableRow>();
 
                         foreach (EvidenceItem item in evidence)
                         {
-                            AddPdfBodyCell(evTable, item.CriterionName ?? string.Empty, fonts.BodySmallBold, BaseColor.WHITE);
-                            AddPdfBodyCell(evTable, item.Weight.ToString(CultureInfo.InvariantCulture) + "%", fonts.BodySmall, BaseColor.WHITE);
-
                             string statusLine = string.Format(
                                 CultureInfo.InvariantCulture,
                                 "{0}\n[{1}]",
                                 item.Status ?? "Missing",
                                 item.QuoteVerified ? "Verified Quote" : "Unverified");
-                            AddPdfBodyCell(evTable, statusLine, fonts.BodySmallBold, GetPdfStatusBg(item.Status, item.QuoteVerified));
 
                             var quoteSb = new StringBuilder();
                             if (!string.IsNullOrWhiteSpace(item.Quote))
@@ -804,21 +761,22 @@ namespace CV_Analyser.Backend.AI
                                 }
                                 quoteSb.Append(item.Rationale.Trim());
                             }
-                            AddPdfBodyCell(evTable, quoteSb.Length > 0 ? quoteSb.ToString() : "-", fonts.BodySmall, BaseColor.WHITE);
+
+                            var evRow = new PdfTableRow();
+                            evRow.Cells.Add(new PdfCellSpec(item.CriterionName ?? string.Empty, fonts.BodySmallBold, PdfTextPrimary, PdfBgWhite));
+                            evRow.Cells.Add(new PdfCellSpec(item.Weight.ToString(CultureInfo.InvariantCulture) + "%", fonts.BodySmall, PdfTextSecondary, PdfBgWhite));
+                            evRow.Cells.Add(new PdfCellSpec(statusLine, fonts.BodySmallBold, PdfTextPrimary, GetPdfStatusBg(item.Status, item.QuoteVerified)));
+                            evRow.Cells.Add(new PdfCellSpec(quoteSb.Length > 0 ? quoteSb.ToString() : "-", fonts.BodySmall, PdfTextSecondary, PdfBgWhite));
+                            evRows.Add(evRow);
                         }
 
-                        document.Add(evTable);
+                        writer.DrawTable(evWidths, evHeaders, evRows, fonts, 12.0);
                     }
 
-                    AddCandidateRedFlagsAndQuestionsPdf(document, report, fonts);
+                    AddCandidateRedFlagsAndQuestionsPdf(writer, report, fonts);
                 }
-                finally
-                {
-                    if (document.IsOpen())
-                    {
-                        document.Close();
-                    }
-                }
+
+                document.Save(outputPath);
             }
         }
         #endregion
@@ -1117,70 +1075,422 @@ namespace CV_Analyser.Backend.AI
         #region PDF HELPERS
         private sealed class PdfFontPack
         {
-            public PdfFont Eyebrow { get; set; }
-            public PdfFont Title { get; set; }
-            public PdfFont Subheading { get; set; }
-            public PdfFont HeaderCell { get; set; }
-            public PdfFont Body { get; set; }
-            public PdfFont BodyBold { get; set; }
-            public PdfFont BodySmall { get; set; }
-            public PdfFont BodySmallBold { get; set; }
-            public PdfFont MutedSmall { get; set; }
+            public XFont Eyebrow { get; set; }
+            public XFont Title { get; set; }
+            public XFont Subheading { get; set; }
+            public XFont HeaderCell { get; set; }
+            public XFont Body { get; set; }
+            public XFont BodyBold { get; set; }
+            public XFont BodySmall { get; set; }
+            public XFont BodySmallBold { get; set; }
+            public XFont MutedSmall { get; set; }
+        }
+
+        private sealed class PdfCellSpec
+        {
+            public string Text { get; private set; }
+            public XFont Font { get; private set; }
+            public XColor Foreground { get; private set; }
+            public XColor Background { get; private set; }
+
+            public PdfCellSpec(string text, XFont font, XColor foreground, XColor background)
+            {
+                Text = text ?? string.Empty;
+                Font = font;
+                Foreground = foreground;
+                Background = background;
+            }
+        }
+
+        private sealed class PdfTableRow
+        {
+            public readonly List<PdfCellSpec> Cells = new List<PdfCellSpec>();
+        }
+
+        private sealed class PdfLayoutWriter : IDisposable
+        {
+            private readonly PdfDocument _document;
+            private readonly PageOrientation _orientation;
+            private readonly double _marginLeft;
+            private readonly double _marginRight;
+            private readonly double _marginTop;
+            private readonly double _marginBottom;
+            private PdfPage _page;
+            private XGraphics _gfx;
+            private double _y;
+
+            public PdfLayoutWriter(
+                PdfDocument document,
+                PageOrientation orientation,
+                double marginLeft,
+                double marginRight,
+                double marginTop,
+                double marginBottom)
+            {
+                _document = document;
+                _orientation = orientation;
+                _marginLeft = marginLeft;
+                _marginRight = marginRight;
+                _marginTop = marginTop;
+                _marginBottom = marginBottom;
+                StartNewPage();
+            }
+
+            private double ContentWidth
+            {
+                get { return _page.Width.Point - _marginLeft - _marginRight; }
+            }
+
+            private double PageBottom
+            {
+                get { return _page.Height.Point - _marginBottom; }
+            }
+
+            public void StartNewPage()
+            {
+                if (_gfx != null)
+                {
+                    _gfx.Dispose();
+                    _gfx = null;
+                }
+
+                _page = _document.AddPage();
+                _page.Size = PageSize.A4;
+                _page.Orientation = _orientation;
+                _gfx = XGraphics.FromPdfPage(_page);
+                _y = _marginTop;
+            }
+
+            public void EnsureSpace(double requiredHeight)
+            {
+                if (_y + requiredHeight > PageBottom && _y > _marginTop + 1.0)
+                {
+                    StartNewPage();
+                }
+            }
+
+            public void DrawParagraph(
+                string text,
+                XFont font,
+                XColor color,
+                double spacingBefore,
+                double spacingAfter,
+                double indent = 0.0)
+            {
+                if (spacingBefore > 0.0 && _y > _marginTop + 1.0)
+                {
+                    _y += spacingBefore;
+                }
+
+                double maxWidth = Math.Max(40.0, ContentWidth - indent);
+                List<string> lines = WrapText(_gfx, text ?? string.Empty, font, maxWidth);
+                if (lines.Count == 0)
+                {
+                    lines.Add(string.Empty);
+                }
+
+                double lineHeight = GetLineHeight(font);
+                var brush = new XSolidBrush(color);
+
+                for (int i = 0; i < lines.Count; i++)
+                {
+                    EnsureSpace(lineHeight);
+                    _gfx.DrawString(
+                        lines[i],
+                        font,
+                        brush,
+                        new XRect(_marginLeft + indent, _y, maxWidth, lineHeight),
+                        XStringFormats.TopLeft);
+                    _y += lineHeight;
+                }
+
+                _y += spacingAfter;
+            }
+
+            public void DrawBoxedNotice(
+                string text,
+                XFont font,
+                XColor fgColor,
+                XColor bgColor,
+                double spacingAfter)
+            {
+                const double padX = 8.0;
+                const double padY = 6.0;
+                double maxTextWidth = Math.Max(40.0, ContentWidth - (padX * 2.0));
+                List<string> lines = WrapText(_gfx, text ?? string.Empty, font, maxTextWidth);
+                if (lines.Count == 0)
+                {
+                    lines.Add(string.Empty);
+                }
+
+                double lineHeight = GetLineHeight(font);
+                double boxHeight = (padY * 2.0) + (lines.Count * lineHeight);
+
+                EnsureSpace(boxHeight);
+
+                var rect = new XRect(_marginLeft, _y, ContentWidth, boxHeight);
+                _gfx.DrawRectangle(new XSolidBrush(bgColor), rect);
+                _gfx.DrawRectangle(new XPen(PdfBorderLine, 0.75), rect);
+
+                var brush = new XSolidBrush(fgColor);
+                double textY = _y + padY;
+                for (int i = 0; i < lines.Count; i++)
+                {
+                    _gfx.DrawString(
+                        lines[i],
+                        font,
+                        brush,
+                        new XRect(_marginLeft + padX, textY, maxTextWidth, lineHeight),
+                        XStringFormats.TopLeft);
+                    textY += lineHeight;
+                }
+
+                _y += boxHeight + spacingAfter;
+            }
+
+            public void DrawTable(
+                double[] widthPercentages,
+                string[] headers,
+                List<PdfTableRow> rows,
+                PdfFontPack fonts,
+                double spacingAfter)
+            {
+                if (widthPercentages == null || widthPercentages.Length == 0)
+                {
+                    return;
+                }
+
+                double totalPct = 0.0;
+                for (int i = 0; i < widthPercentages.Length; i++)
+                {
+                    totalPct += Math.Max(1.0, widthPercentages[i]);
+                }
+
+                var colWidths = new double[widthPercentages.Length];
+                for (int i = 0; i < widthPercentages.Length; i++)
+                {
+                    colWidths[i] = ContentWidth * (Math.Max(1.0, widthPercentages[i]) / totalPct);
+                }
+
+                PdfTableRow headerRow = null;
+                if (headers != null && headers.Length == colWidths.Length)
+                {
+                    headerRow = new PdfTableRow();
+                    for (int i = 0; i < headers.Length; i++)
+                    {
+                        headerRow.Cells.Add(new PdfCellSpec(headers[i], fonts.HeaderCell, PdfTextPrimary, PdfHeaderBg));
+                    }
+                    DrawTableRow(headerRow, colWidths, 6.0, 6.0);
+                }
+
+                if (rows != null)
+                {
+                    foreach (PdfTableRow row in rows)
+                    {
+                        if (row == null)
+                        {
+                            continue;
+                        }
+
+                        double needed = MeasureRowHeight(row, colWidths, 5.0, 5.0);
+                        if (_y + needed > PageBottom && _y > _marginTop + 1.0)
+                        {
+                            StartNewPage();
+                            if (headerRow != null)
+                            {
+                                DrawTableRow(headerRow, colWidths, 6.0, 6.0);
+                            }
+                        }
+
+                        DrawTableRow(row, colWidths, 5.0, 5.0);
+                    }
+                }
+
+                _y += spacingAfter;
+            }
+
+            private double MeasureRowHeight(PdfTableRow row, double[] colWidths, double padTop, double padBottom)
+            {
+                const double padX = 6.0;
+                double maxHeight = 16.0;
+
+                for (int i = 0; i < colWidths.Length; i++)
+                {
+                    PdfCellSpec cell = i < row.Cells.Count ? row.Cells[i] : null;
+                    if (cell == null)
+                    {
+                        continue;
+                    }
+
+                    double textWidth = Math.Max(16.0, colWidths[i] - (padX * 2.0));
+                    List<string> lines = WrapText(_gfx, cell.Text, cell.Font, textWidth);
+                    double lineHeight = GetLineHeight(cell.Font);
+                    double cellHeight = padTop + padBottom + (Math.Max(1, lines.Count) * lineHeight);
+                    if (cellHeight > maxHeight)
+                    {
+                        maxHeight = cellHeight;
+                    }
+                }
+
+                return maxHeight;
+            }
+
+            private void DrawTableRow(PdfTableRow row, double[] colWidths, double padTop, double padBottom)
+            {
+                const double padX = 6.0;
+                double rowHeight = MeasureRowHeight(row, colWidths, padTop, padBottom);
+                var borderPen = new XPen(PdfBorderLine, 0.75);
+
+                double cellX = _marginLeft;
+                for (int i = 0; i < colWidths.Length; i++)
+                {
+                    double colWidth = colWidths[i];
+                    PdfCellSpec cell = i < row.Cells.Count
+                        ? row.Cells[i]
+                        : new PdfCellSpec(string.Empty, null, PdfTextPrimary, PdfBgWhite);
+
+                    var cellRect = new XRect(cellX, _y, colWidth, rowHeight);
+                    _gfx.DrawRectangle(new XSolidBrush(cell.Background), cellRect);
+                    _gfx.DrawRectangle(borderPen, cellRect);
+
+                    if (cell.Font != null && !string.IsNullOrEmpty(cell.Text))
+                    {
+                        double textWidth = Math.Max(16.0, colWidth - (padX * 2.0));
+                        List<string> lines = WrapText(_gfx, cell.Text, cell.Font, textWidth);
+                        double lineHeight = GetLineHeight(cell.Font);
+                        var brush = new XSolidBrush(cell.Foreground);
+
+                        double lineY = _y + padTop;
+                        for (int lineIdx = 0; lineIdx < lines.Count; lineIdx++)
+                        {
+                            if (lineY + lineHeight > _y + rowHeight)
+                            {
+                                break;
+                            }
+                            _gfx.DrawString(
+                                lines[lineIdx],
+                                cell.Font,
+                                brush,
+                                new XRect(cellX + padX, lineY, textWidth, lineHeight),
+                                XStringFormats.TopLeft);
+                            lineY += lineHeight;
+                        }
+                    }
+
+                    cellX += colWidth;
+                }
+
+                _y += rowHeight;
+            }
+
+            private static double GetLineHeight(XFont font)
+            {
+                return Math.Max(font.GetHeight(), font.Size * 1.3);
+            }
+
+            private static List<string> WrapText(XGraphics gfx, string text, XFont font, double maxWidth)
+            {
+                var result = new List<string>();
+                if (string.IsNullOrEmpty(text))
+                {
+                    return result;
+                }
+
+                string normalized = text.Replace("\r\n", "\n").Replace("\r", "\n");
+                string[] rawLines = normalized.Split('\n');
+
+                for (int i = 0; i < rawLines.Length; i++)
+                {
+                    string rawLine = rawLines[i];
+                    if (rawLine.Length == 0)
+                    {
+                        result.Add(string.Empty);
+                        continue;
+                    }
+
+                    string[] words = rawLine.Split(' ');
+                    var current = new StringBuilder();
+
+                    for (int w = 0; w < words.Length; w++)
+                    {
+                        string word = words[w];
+                        string candidate = current.Length == 0 ? word : (current.ToString() + " " + word);
+
+                        if (gfx.MeasureString(candidate, font).Width <= maxWidth)
+                        {
+                            current.Clear();
+                            current.Append(candidate);
+                            continue;
+                        }
+
+                        if (current.Length > 0)
+                        {
+                            result.Add(current.ToString());
+                            current.Clear();
+                        }
+
+                        if (gfx.MeasureString(word, font).Width <= maxWidth)
+                        {
+                            current.Append(word);
+                        }
+                        else
+                        {
+                            // Break long unbroken tokens cleanly so cell borders are never overflowed.
+                            var chunk = new StringBuilder();
+                            for (int c = 0; c < word.Length; c++)
+                            {
+                                chunk.Append(word[c]);
+                                if (gfx.MeasureString(chunk.ToString(), font).Width > maxWidth && chunk.Length > 1)
+                                {
+                                    char last = chunk[chunk.Length - 1];
+                                    chunk.Length = chunk.Length - 1;
+                                    result.Add(chunk.ToString());
+                                    chunk.Clear();
+                                    chunk.Append(last);
+                                }
+                            }
+                            if (chunk.Length > 0)
+                            {
+                                current.Append(chunk.ToString());
+                            }
+                        }
+                    }
+
+                    if (current.Length > 0)
+                    {
+                        result.Add(current.ToString());
+                    }
+                }
+
+                return result;
+            }
+
+            public void Dispose()
+            {
+                if (_gfx != null)
+                {
+                    _gfx.Dispose();
+                    _gfx = null;
+                }
+            }
         }
 
         private static PdfFontPack CreatePdfFonts()
         {
-            BaseFont regularBase = null;
-            BaseFont boldBase = null;
-
-            try
-            {
-                string fontsDir = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
-                if (!string.IsNullOrWhiteSpace(fontsDir))
-                {
-                    string arialPath = Path.Combine(fontsDir, "arial.ttf");
-                    if (File.Exists(arialPath))
-                    {
-                        regularBase = BaseFont.CreateFont(arialPath, BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
-                    }
-
-                    string arialBoldPath = Path.Combine(fontsDir, "arialbd.ttf");
-                    if (File.Exists(arialBoldPath))
-                    {
-                        boldBase = BaseFont.CreateFont(arialBoldPath, BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
-                    }
-                    else if (regularBase != null)
-                    {
-                        boldBase = regularBase;
-                    }
-                }
-            }
-            catch
-            {
-                regularBase = null;
-                boldBase = null;
-            }
-
-            if (regularBase == null)
-            {
-                regularBase = BaseFont.CreateFont(BaseFont.HELVETICA, BaseFont.CP1252, BaseFont.NOT_EMBEDDED);
-            }
-            if (boldBase == null)
-            {
-                boldBase = BaseFont.CreateFont(BaseFont.HELVETICA_BOLD, BaseFont.CP1252, BaseFont.NOT_EMBEDDED);
-            }
+            var unicodeOptions = new XPdfFontOptions(PdfFontEncoding.Unicode);
+            const string fontFamily = "Arial";
 
             return new PdfFontPack
             {
-                Eyebrow = new PdfFont(boldBase, 8f, PdfFont.NORMAL, PdfTextMuted),
-                Title = new PdfFont(boldBase, 17f, PdfFont.NORMAL, PdfTextPrimary),
-                Subheading = new PdfFont(boldBase, 11.5f, PdfFont.NORMAL, PdfTextPrimary),
-                HeaderCell = new PdfFont(boldBase, 8.5f, PdfFont.NORMAL, PdfTextPrimary),
-                Body = new PdfFont(regularBase, 9.5f, PdfFont.NORMAL, PdfTextPrimary),
-                BodyBold = new PdfFont(boldBase, 9.5f, PdfFont.NORMAL, PdfTextPrimary),
-                BodySmall = new PdfFont(regularBase, 8f, PdfFont.NORMAL, PdfTextSecondary),
-                BodySmallBold = new PdfFont(boldBase, 8f, PdfFont.NORMAL, PdfTextPrimary),
-                MutedSmall = new PdfFont(regularBase, 8f, PdfFont.NORMAL, PdfTextMuted)
+                Eyebrow = new XFont(fontFamily, 8.0, XFontStyle.Bold, unicodeOptions),
+                Title = new XFont(fontFamily, 17.0, XFontStyle.Bold, unicodeOptions),
+                Subheading = new XFont(fontFamily, 11.5, XFontStyle.Bold, unicodeOptions),
+                HeaderCell = new XFont(fontFamily, 8.5, XFontStyle.Bold, unicodeOptions),
+                Body = new XFont(fontFamily, 9.5, XFontStyle.Regular, unicodeOptions),
+                BodyBold = new XFont(fontFamily, 9.5, XFontStyle.Bold, unicodeOptions),
+                BodySmall = new XFont(fontFamily, 8.0, XFontStyle.Regular, unicodeOptions),
+                BodySmallBold = new XFont(fontFamily, 8.0, XFontStyle.Bold, unicodeOptions),
+                MutedSmall = new XFont(fontFamily, 8.0, XFontStyle.Regular, unicodeOptions)
             };
         }
 
@@ -1194,58 +1504,8 @@ namespace CV_Analyser.Backend.AI
             }
         }
 
-        private static void AddPdfSectionEyebrow(Document document, string text, PdfFontPack fonts)
-        {
-            var para = new Paragraph(text, fonts.Eyebrow);
-            para.SpacingAfter = 2f;
-            document.Add(para);
-        }
-
-        private static void AddPdfTitle(Document document, string text, PdfFontPack fonts)
-        {
-            var para = new Paragraph(text, fonts.Title);
-            para.SpacingAfter = 6f;
-            document.Add(para);
-        }
-
-        private static void AddPdfSubheading(Document document, string text, PdfFontPack fonts)
-        {
-            var para = new Paragraph(text, fonts.Subheading);
-            para.SpacingBefore = 6f;
-            para.SpacingAfter = 5f;
-            document.Add(para);
-        }
-
-        private static void AddPdfHeaderCell(PdfPTable table, string text, PdfFontPack fonts)
-        {
-            var cell = new PdfPCell(new Phrase(text ?? string.Empty, fonts.HeaderCell));
-            cell.BackgroundColor = PdfHeaderBg;
-            cell.BorderColor = PdfBorderLine;
-            cell.BorderWidth = 0.75f;
-            cell.PaddingTop = 6f;
-            cell.PaddingBottom = 6f;
-            cell.PaddingLeft = 7f;
-            cell.PaddingRight = 7f;
-            cell.VerticalAlignment = Element.ALIGN_MIDDLE;
-            table.AddCell(cell);
-        }
-
-        private static void AddPdfBodyCell(PdfPTable table, string text, PdfFont font, BaseColor background)
-        {
-            var cell = new PdfPCell(new Phrase(text ?? string.Empty, font));
-            cell.BackgroundColor = background ?? BaseColor.WHITE;
-            cell.BorderColor = PdfBorderLine;
-            cell.BorderWidth = 0.75f;
-            cell.PaddingTop = 5f;
-            cell.PaddingBottom = 5f;
-            cell.PaddingLeft = 7f;
-            cell.PaddingRight = 7f;
-            cell.VerticalAlignment = Element.ALIGN_TOP;
-            table.AddCell(cell);
-        }
-
         private static void AddComparisonAuditBoxPdf(
-            Document document,
+            PdfLayoutWriter writer,
             List<CandidateEvaluationReport> candidates,
             PdfFontPack fonts)
         {
@@ -1282,11 +1542,11 @@ namespace CV_Analyser.Backend.AI
                 }
             }
 
-            AddAuditNoticeTablePdf(document, lines, hasInjection, fonts);
+            AddAuditNoticeTablePdf(writer, lines, hasInjection, fonts);
         }
 
         private static void AddSingleAuditBoxPdf(
-            Document document,
+            PdfLayoutWriter writer,
             CandidateEvaluationReport report,
             PdfFontPack fonts)
         {
@@ -1307,80 +1567,61 @@ namespace CV_Analyser.Backend.AI
                 lines.Add("- Image-Only PDF Skipped: No searchable text and OCR fallback disabled (Score 0, Reject).");
             }
 
-            AddAuditNoticeTablePdf(document, lines, report.InjectionDetected, fonts);
+            AddAuditNoticeTablePdf(writer, lines, report.InjectionDetected, fonts);
         }
 
         private static void AddAuditNoticeTablePdf(
-            Document document,
+            PdfLayoutWriter writer,
             List<string> warningLines,
             bool isDanger,
             PdfFontPack fonts)
         {
-            var box = new PdfPTable(1);
-            box.WidthPercentage = 100f;
-            box.SpacingAfter = 10f;
-
             if (warningLines.Count == 0)
             {
-                var cleanFont = new PdfFont(fonts.BodySmallBold.BaseFont, 8.5f, PdfFont.NORMAL, PdfSuccessFg);
-                AddPdfBodyCell(
-                    box,
+                writer.DrawBoxedNotice(
                     "Security & Extraction Audit: Clean (No prompt injection detected; searchable PDF text used).",
-                    cleanFont,
-                    PdfSuccessBg);
+                    fonts.BodySmallBold,
+                    PdfSuccessFg,
+                    PdfSuccessBg,
+                    10.0);
             }
             else
             {
-                BaseColor fg = isDanger ? PdfDangerFg : PdfWarnFg;
-                BaseColor bg = isDanger ? PdfDangerBg : PdfWarnBg;
-                var warnFont = new PdfFont(fonts.BodySmall.BaseFont, 8.5f, PdfFont.NORMAL, fg);
+                XColor fg = isDanger ? PdfDangerFg : PdfWarnFg;
+                XColor bg = isDanger ? PdfDangerBg : PdfWarnBg;
                 string message = "OCR & Security Audit Warning:\n" + string.Join("\n", warningLines);
-                AddPdfBodyCell(box, message, warnFont, bg);
+                writer.DrawBoxedNotice(message, fonts.BodySmall, fg, bg, 10.0);
             }
-
-            document.Add(box);
         }
 
         private static void AddCandidateRedFlagsAndQuestionsPdf(
-            Document document,
+            PdfLayoutWriter writer,
             CandidateEvaluationReport report,
             PdfFontPack fonts)
         {
             List<string> flags = (report.RedFlags ?? new List<string>()).Where(f => !string.IsNullOrWhiteSpace(f)).ToList();
-            var flagHeading = new Paragraph("Red Flags & Security Audit", fonts.BodyBold);
-            flagHeading.SpacingBefore = 4f;
-            flagHeading.SpacingAfter = 3f;
-            document.Add(flagHeading);
+            writer.DrawParagraph("Red Flags & Security Audit", fonts.BodyBold, PdfTextPrimary, 4.0, 3.0);
 
             if (flags.Count == 0)
             {
-                var nonePara = new Paragraph("- None detected.", fonts.BodySmall);
-                nonePara.SpacingAfter = 6f;
-                document.Add(nonePara);
+                writer.DrawParagraph("- None detected.", fonts.BodySmall, PdfTextSecondary, 0.0, 6.0);
             }
             else
             {
                 foreach (string flag in flags)
                 {
-                    var itemPara = new Paragraph("- " + flag.Trim(), fonts.BodySmall);
-                    itemPara.SpacingAfter = 2f;
-                    document.Add(itemPara);
+                    writer.DrawParagraph("- " + flag.Trim(), fonts.BodySmall, PdfTextSecondary, 0.0, 2.0);
                 }
             }
 
             List<InterviewQuestion> questions = (report.InterviewQuestions ?? new List<InterviewQuestion>())
                 .Where(q => q != null && !string.IsNullOrWhiteSpace(q.Question))
                 .ToList();
-            var qHeading = new Paragraph("Targeted Interview Questions", fonts.BodyBold);
-            qHeading.SpacingBefore = 6f;
-            qHeading.SpacingAfter = 3f;
-            document.Add(qHeading);
+            writer.DrawParagraph("Targeted Interview Questions", fonts.BodyBold, PdfTextPrimary, 6.0, 3.0);
 
             if (questions.Count == 0)
             {
-                var noQPara = new Paragraph("- No competency gaps flagged.", fonts.BodySmall);
-                noQPara.SpacingAfter = 8f;
-                document.Add(noQPara);
+                writer.DrawParagraph("- No competency gaps flagged.", fonts.BodySmall, PdfTextSecondary, 0.0, 8.0);
             }
             else
             {
@@ -1394,15 +1635,17 @@ namespace CV_Analyser.Backend.AI
                         q.TargetCriterion ?? "General",
                         q.GapType ?? "Gap",
                         q.Question.Trim());
-                    var qPara = new Paragraph(qLine, fonts.BodySmallBold);
-                    qPara.SpacingAfter = 1f;
-                    document.Add(qPara);
+                    writer.DrawParagraph(qLine, fonts.BodySmallBold, PdfTextPrimary, 0.0, 1.0);
 
                     if (!string.IsNullOrWhiteSpace(q.WhatToListenFor))
                     {
-                        var listenPara = new Paragraph("   What to listen for: " + q.WhatToListenFor.Trim(), fonts.MutedSmall);
-                        listenPara.SpacingAfter = 4f;
-                        document.Add(listenPara);
+                        writer.DrawParagraph(
+                            "What to listen for: " + q.WhatToListenFor.Trim(),
+                            fonts.MutedSmall,
+                            PdfTextMuted,
+                            0.0,
+                            4.0,
+                            12.0);
                     }
                 }
             }
@@ -1455,7 +1698,7 @@ namespace CV_Analyser.Backend.AI
             return string.Join(" | ", parts);
         }
 
-        private static BaseColor GetPdfDecisionBg(string decision)
+        private static XColor GetPdfDecisionBg(string decision)
         {
             if (string.Equals(decision, "Strong Hire", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(decision, "Hire", StringComparison.OrdinalIgnoreCase))
@@ -1469,7 +1712,7 @@ namespace CV_Analyser.Backend.AI
             return PdfDangerBg;
         }
 
-        private static BaseColor GetPdfStatusBg(string status, bool quoteVerified)
+        private static XColor GetPdfStatusBg(string status, bool quoteVerified)
         {
             if (quoteVerified && string.Equals(status, "Matched", StringComparison.OrdinalIgnoreCase))
             {

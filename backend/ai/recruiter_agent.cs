@@ -16,10 +16,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using CV_Analyser.Backend.Core;
 using CV_Analyser.Backend.Resume;
-using iTextSharp.text.pdf;
-using iTextSharp.text.pdf.parser;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using UglyToad.PdfPig;
+using UglyToad.PdfPig.Content;
 #endregion
 
 namespace CV_Analyser.Backend.AI
@@ -281,13 +281,11 @@ namespace CV_Analyser.Backend.AI
             }
 
             var sb = new StringBuilder();
-            using (var reader = new PdfReader(pdfPath))
+            using (PdfDocument document = PdfDocument.Open(pdfPath))
             {
-                for (int page = 1; page <= reader.NumberOfPages; page++)
+                foreach (Page page in document.GetPages())
                 {
-                    var layout = new C_Pdf_Layout();
-                    PdfTextExtractor.GetTextFromPage(reader, page, layout);
-                    foreach (string block in layout.ReadBlocks(reader.GetPageSize(page).Width))
+                    foreach (string block in C_Pdf_Layout.ExtractPageBlocks(page))
                     {
                         if (!string.IsNullOrWhiteSpace(block))
                         {

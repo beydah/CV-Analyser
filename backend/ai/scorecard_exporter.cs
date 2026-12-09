@@ -1482,15 +1482,15 @@ namespace CV_Analyser.Backend.AI
 
             return new PdfFontPack
             {
-                Eyebrow = new XFont(fontFamily, 8.0, XFontStyle.Bold, unicodeOptions),
-                Title = new XFont(fontFamily, 17.0, XFontStyle.Bold, unicodeOptions),
-                Subheading = new XFont(fontFamily, 11.5, XFontStyle.Bold, unicodeOptions),
-                HeaderCell = new XFont(fontFamily, 8.5, XFontStyle.Bold, unicodeOptions),
-                Body = new XFont(fontFamily, 9.5, XFontStyle.Regular, unicodeOptions),
-                BodyBold = new XFont(fontFamily, 9.5, XFontStyle.Bold, unicodeOptions),
-                BodySmall = new XFont(fontFamily, 8.0, XFontStyle.Regular, unicodeOptions),
-                BodySmallBold = new XFont(fontFamily, 8.0, XFontStyle.Bold, unicodeOptions),
-                MutedSmall = new XFont(fontFamily, 8.0, XFontStyle.Regular, unicodeOptions)
+                Eyebrow = new XFont(fontFamily, 8.0, XFontStyleEx.Bold, unicodeOptions),
+                Title = new XFont(fontFamily, 17.0, XFontStyleEx.Bold, unicodeOptions),
+                Subheading = new XFont(fontFamily, 11.5, XFontStyleEx.Bold, unicodeOptions),
+                HeaderCell = new XFont(fontFamily, 8.5, XFontStyleEx.Bold, unicodeOptions),
+                Body = new XFont(fontFamily, 9.5, XFontStyleEx.Regular, unicodeOptions),
+                BodyBold = new XFont(fontFamily, 9.5, XFontStyleEx.Bold, unicodeOptions),
+                BodySmall = new XFont(fontFamily, 8.0, XFontStyleEx.Regular, unicodeOptions),
+                BodySmallBold = new XFont(fontFamily, 8.0, XFontStyleEx.Bold, unicodeOptions),
+                MutedSmall = new XFont(fontFamily, 8.0, XFontStyleEx.Regular, unicodeOptions)
             };
         }
 

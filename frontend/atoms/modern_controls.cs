@@ -6,6 +6,7 @@
 
 #region LIBRARIES
 using System;
+using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -268,12 +269,14 @@ namespace CV_Analyser.Frontend.Atoms
         private int _borderRadius = 10;
         private bool _showBorder = true;
 
+        [DefaultValue(10)]
         public int BorderRadius
         {
             get { return _borderRadius; }
             set { _borderRadius = Math.Max(0, value); Invalidate(); }
         }
 
+        [DefaultValue(true)]
         public bool ShowBorder
         {
             get { return _showBorder; }
@@ -342,6 +345,7 @@ namespace CV_Analyser.Frontend.Atoms
     {
         private string _tone = "neutral";
 
+        [DefaultValue("neutral")]
         public string Tone
         {
             get { return _tone; }

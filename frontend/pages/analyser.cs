@@ -48,6 +48,16 @@ namespace CV_Analyser.Frontend.Pages
         private readonly List<string> _lastFilesWithoutText = new List<string>();
         private readonly List<string> _lastOcrFiles = new List<string>();
 
+        private TabControl tabControl_Steps;
+        private TabPage step_Cvs, step_Criteria, step_Results, step_Comparison;
+        private ComboBox comboBox_Toolbar_Theme;
+        private readonly System.Windows.Forms.Timer _stepAnimationTimer = new System.Windows.Forms.Timer { Interval = 16 };
+        private readonly Stopwatch _stepAnimationClock = new Stopwatch();
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool SystemParametersInfo(uint action, uint parameter, out bool value, uint flags);
+        [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+        private const int UseImmersiveDarkMode = 20;
         private bool _isDropHover;
         private bool _isUpdatingControlsFromSettings;
         #endregion
@@ -69,6 +79,7 @@ namespace CV_Analyser.Frontend.Pages
             saveFileDialog_Agent_Report.Title = T(saveFileDialog_Agent_Report.Title);
             saveFileDialog_Matrix.Title = T(saveFileDialog_Matrix.Title);
             InitializeDynamicControls();
+            InitializeWorkspaceSteps();
             ApplySettingsToControls();
             ApplyThemeAndIcons();
         }
@@ -98,7 +109,7 @@ namespace CV_Analyser.Frontend.Pages
                 tagBtn.Margin = new Padding(0, 0, 5, 5);
                 tagBtn.Font = new Font("Segoe UI", 8.0F, FontStyle.Regular);
                 tagBtn.Cursor = Cursors.Hand;
-                tagBtn.TabStop = false;
+                tagBtn.TabStop = true;
                 string presetValue = presets[i];
                 tagBtn.Click += delegate(object s, EventArgs e)
                 {
@@ -144,6 +155,120 @@ namespace CV_Analyser.Frontend.Pages
             CenterWelcomeCard();
         }
 
+        // Keep the existing controls and their state while giving each workflow its own workspace.
+        private void InitializeWorkspaceSteps()
+        {
+            tabControl_Steps = new TabControl { Name = "tabControl_Steps", Dock = DockStyle.Fill,
+                DrawMode = TabDrawMode.OwnerDrawFixed, SizeMode = TabSizeMode.Fixed,
+                ItemSize = new Size(220, 44), AccessibleName = T("Workflow steps") };
+            tabControl_Steps.DrawItem += F_TabControl_Workspace_DrawItem;
+            _stepAnimationTimer.Tick += delegate {
+                if (_stepAnimationClock.ElapsedMilliseconds >= 150) { _stepAnimationTimer.Stop(); _stepAnimationClock.Stop(); }
+                tabControl_Steps.Invalidate();
+            };
+            tabControl_Steps.SelectedIndexChanged += delegate {
+                bool clientAnimation;
+                if (!SystemInformation.HighContrast && SystemInformation.UIEffectsEnabled &&
+                    SystemParametersInfo(0x1042, 0, out clientAnimation, 0) && clientAnimation)
+                { _stepAnimationClock.Restart(); _stepAnimationTimer.Start(); }
+                else { _stepAnimationTimer.Stop(); _stepAnimationClock.Reset(); }
+                tabControl_Steps.Invalidate();
+            };
+            step_Cvs = new TabPage(T("1  CVs")) { Name = "step_Cvs", Padding = new Padding(12) };
+            step_Criteria = new TabPage(T("2  Criteria")) { Name = "step_Criteria", Padding = new Padding(12) };
+            step_Results = new TabPage(T("3  Results")) { Name = "step_Results", Padding = new Padding(12) };
+            step_Comparison = new TabPage(T("4  Comparison")) { Name = "step_Comparison", Padding = new Padding(12) };
+            tabControl_Steps.TabPages.AddRange(new[] { step_Cvs, step_Criteria, step_Results, step_Comparison });
+            void ResizeStepTabs(object sender, EventArgs e)
+            {
+                int stepWidth = (panel_WorkspaceHost.ClientSize.Width - 16) / tabControl_Steps.TabCount;
+                if (stepWidth > 0 && stepWidth != tabControl_Steps.ItemSize.Width)
+                    tabControl_Steps.ItemSize = new Size(stepWidth, tabControl_Steps.ItemSize.Height);
+            }
+
+            panel_WorkspaceHost.Controls.Remove(card_LeftRail);
+            panel_WorkspaceHost.Controls.Remove(panel_MainSpacer);
+            panel_WorkspaceHost.Controls.Remove(tabControl_Workspace);
+            panel_WorkspaceHost.Controls.Add(tabControl_Steps);
+            panel_WorkspaceHost.SizeChanged += ResizeStepTabs;
+            ResizeStepTabs(panel_WorkspaceHost, EventArgs.Empty);
+            tlp_LeftRail.Controls.Remove(panel_DropZone);
+            tlp_LeftRail.RowStyles[0].Height = 0;
+            card_LeftRail.Dock = DockStyle.Fill;
+            step_Criteria.Controls.Add(card_LeftRail);
+            panel_DropZone.Dock = DockStyle.Top;
+            panel_DropZone.Height = 110;
+            step_Cvs.Controls.Add(card_Welcome);
+            step_Cvs.Controls.Add(panel_DropZone);
+            Button nextCriteria = new Button { Name = "button_Next_Criteria", Text = T("Continue to criteria →"),
+                AccessibleName = T("Continue to criteria"), Dock = DockStyle.Bottom, Height = 44, TabIndex = 11, Tag = "primary" };
+            nextCriteria.Click += delegate { tabControl_Steps.SelectedTab = step_Criteria; textBox_Keyword.Focus(); };
+            step_Cvs.Controls.Add(nextCriteria);
+            card_Welcome.Resize += delegate { CenterWelcomeCard(); };
+            card_Welcome.Visible = true;
+            button_Welcome_Open.Visible = false; // The source panel already offers the same action.
+            tlp_Ranked_Workspace.Visible = true;
+            tabControl_Workspace.TabPages.Remove(tabPage_Matrix);
+            step_Results.Controls.Add(tabControl_Workspace);
+            step_Comparison.Controls.Add(tlp_Matrix_Root);
+
+            comboBox_Toolbar_Theme = new ComboBox { Name = "comboBox_Toolbar_Theme",
+                AccessibleName = T("Color Theme"), DropDownStyle = ComboBoxStyle.DropDownList,
+                Width = 105, TabIndex = 8, Margin = new Padding(8, 5, 0, 0) };
+            comboBox_Toolbar_Theme.Items.AddRange(new object[] { T("System"), T("Light"), T("Dark") });
+            flow_CommandLeft.Controls.Add(comboBox_Toolbar_Theme);
+            // Keep commands and theme selector visible at the supported minimum width.
+            Action updateCompactToolbar = delegate {
+                bool roomy = ClientSize.Width >= 1440;
+                badge_Ai_Mode.Visible = roomy;
+                badge_Ocr_Policy.Visible = roomy;
+            };
+            Resize += delegate { updateCompactToolbar(); };
+            updateCompactToolbar();
+            SyncToolbarTheme();
+            Microsoft.Win32.SystemEvents.UserPreferenceChanged += SystemPreferenceChanged;
+            Disposed += delegate {
+                Microsoft.Win32.SystemEvents.UserPreferenceChanged -= SystemPreferenceChanged;
+                _stepAnimationTimer.Stop();
+                _stepAnimationTimer.Dispose();
+            };
+        }
+
+        private void SyncToolbarTheme()
+        {
+            if (comboBox_Toolbar_Theme == null) return;
+            comboBox_Toolbar_Theme.SelectedIndexChanged -= ToolbarThemeChanged;
+            comboBox_Toolbar_Theme.SelectedIndex = _appSettings.ThemeMode == "System" ? 0 : _appSettings.ThemeMode == "Dark" ? 2 : 1;
+            comboBox_Toolbar_Theme.SelectedIndexChanged += ToolbarThemeChanged;
+        }
+
+        private void ToolbarThemeChanged(object sender, EventArgs e)
+        {
+            string oldMode = _appSettings.ThemeMode;
+            _appSettings.ThemeMode = comboBox_Toolbar_Theme.SelectedIndex == 0 ? "System" : comboBox_Toolbar_Theme.SelectedIndex == 2 ? "Dark" : "Light";
+            try { _appSettings.Save(); }
+            catch (Exception ex)
+            {
+                _appSettings.ThemeMode = oldMode;
+                SyncToolbarTheme();
+                C_App.F_Log_Error("ToolbarThemeChanged", ex);
+                toastBanner_Main.ShowToast(T("Could not save theme preference."), "warning", 4000);
+                return;
+            }
+            C_Theme.SetThemeMode(_appSettings.ThemeMode);
+            ApplyThemeAndIcons();
+        }
+
+        private void SystemPreferenceChanged(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs e)
+        {
+            if (_appSettings.ThemeMode != "System" || IsDisposed || !IsHandleCreated) return;
+            BeginInvoke((Action)delegate {
+                if (IsDisposed) return;
+                C_Theme.SetThemeMode("System");
+                ApplyThemeAndIcons();
+            });
+        }
+
         private void ApplySettingsToControls()
         {
             _isUpdatingControlsFromSettings = true;
@@ -179,8 +304,24 @@ namespace CV_Analyser.Frontend.Pages
             }
         }
 
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            ApplyWindowChrome();
+        }
+
+        private void ApplyWindowChrome()
+        {
+            if (!IsHandleCreated || !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
+                return;
+
+            int dark = C_Theme.IsDark && !SystemInformation.HighContrast ? 1 : 0;
+            DwmSetWindowAttribute(Handle, UseImmersiveDarkMode, ref dark, sizeof(int));
+        }
+
         private void ApplyThemeAndIcons()
         {
+            ApplyWindowChrome();
             C_Theme.ApplyFormTheme(this);
 
             // Re-apply DataGridView styling with Score Bar Painter enabled on leaderboard
@@ -188,6 +329,9 @@ namespace CV_Analyser.Frontend.Pages
             C_Theme.StyleDataGridView(dataGridView_Matrix, false);
 
             // Explicit theming for controls not covered by C_Theme recursion
+            tabControl_Steps.BackColor = C_Theme.CanvasBg;
+            foreach (TabPage page in tabControl_Steps.TabPages) { page.BackColor = C_Theme.CanvasBg; page.ForeColor = C_Theme.TextPrimary; }
+            tabControl_Steps.Invalidate();
             tabControl_Workspace.BackColor = C_Theme.CanvasBg;
             tabControl_Workspace.ForeColor = C_Theme.TextPrimary;
             tabPage_Ranked.BackColor = C_Theme.CanvasBg;
@@ -385,6 +529,8 @@ namespace CV_Analyser.Frontend.Pages
                 folderDisplay = Core_Path;
             }
 
+            label_Welcome_Title.Text = T("CV folder ready");
+            label_Welcome_Subtitle.Text = T("Continue to criteria or choose another folder.");
             label_Folder_Path.Text = Core_Path;
             badge_Pdf_Count.SetBadge(resumes.Count.ToString(CultureInfo.InvariantCulture) + T(" PDFs"), "accent");
             label_Folder_Summary.Text = folderDisplay + " (" + resumes.Count.ToString(CultureInfo.InvariantCulture) + " PDFs)";
@@ -398,7 +544,7 @@ namespace CV_Analyser.Frontend.Pages
             label_Top_Candidate_Sub.Text = T("Ready to rank");
             F_Change_Top_Cvs_Score();
 
-            card_Welcome.Visible = false;
+            card_Welcome.Visible = true;
             tlp_Ranked_Workspace.Visible = true;
             button_Sort.Enabled = true;
             button_Top_Rank.Enabled = true;
@@ -566,8 +712,8 @@ namespace CV_Analyser.Frontend.Pages
             }
 
             F_Progress_Step(8);
-            card_Welcome.Visible = false;
             tlp_Ranked_Workspace.Visible = true;
+            tabControl_Steps.SelectedTab = step_Results;
             tabControl_Workspace.SelectedTab = tabPage_Ranked;
 
             // Non-blocking warning toast + badge for unreadable / image-only PDFs (NEVER modal MessageBox)
@@ -1744,7 +1890,10 @@ namespace CV_Analyser.Frontend.Pages
             badge_Audit_Security.Visible = false;
 
             card_Welcome.Visible = true;
-            tlp_Ranked_Workspace.Visible = false;
+            label_Welcome_Title.Text = T("Drop a Resume Folder to Begin");
+            label_Welcome_Subtitle.Text = T("Drag and drop a folder or PDF resumes anywhere here, then add screening criteria and press F5 to rank candidates.");
+            tlp_Ranked_Workspace.Visible = true;
+            tabControl_Steps.SelectedTab = step_Cvs;
             tabControl_Workspace.SelectedTab = tabPage_Ranked;
             CenterWelcomeCard();
             F_Update_Policy_And_Mode_Badges();
@@ -1780,6 +1929,7 @@ namespace CV_Analyser.Frontend.Pages
                     _appSettings = dialog.UpdatedSettings;
                     C_Theme.SetThemeMode(_appSettings.ThemeMode);
                     ApplySettingsToControls();
+                    SyncToolbarTheme();
                     ApplyThemeAndIcons();
                     string message = _uiText.LanguageCode == _appSettings.LanguageCode
                         ? T("Settings saved.")
@@ -1791,6 +1941,7 @@ namespace CV_Analyser.Frontend.Pages
 
         private void F_Button_Top_Ai_Audit_Click(object p_sender, EventArgs p_e)
         {
+            tabControl_Steps.SelectedTab = step_Results;
             tabControl_Workspace.SelectedTab = tabPage_Agentic;
             string target = F_Resolve_Target_Cv_Name();
             if (!string.IsNullOrWhiteSpace(target))
@@ -1809,7 +1960,7 @@ namespace CV_Analyser.Frontend.Pages
 
         private void F_Button_Top_Compare_Click(object p_sender, EventArgs p_e)
         {
-            tabControl_Workspace.SelectedTab = tabPage_Matrix;
+            tabControl_Steps.SelectedTab = step_Comparison;
             if (!string.IsNullOrWhiteSpace(Core_Path) && Resume_Names.Count > 0 && !button_Cancel_Matrix.Enabled)
             {
                 F_Button_Build_Matrix_Click(p_sender, p_e);
@@ -2162,7 +2313,10 @@ namespace CV_Analyser.Frontend.Pages
             {
                 using (SolidBrush accentBrush = new SolidBrush(C_Theme.AccentPrimary))
                 {
-                    p_e.Graphics.FillRectangle(accentBrush, p_e.Bounds.Left, p_e.Bounds.Bottom - 3, p_e.Bounds.Width, 3);
+                    float progress = tc == tabControl_Steps && _stepAnimationClock.IsRunning
+                        ? Math.Min(1f, _stepAnimationClock.ElapsedMilliseconds / 150f) : 1f;
+                    int width = Math.Max(1, (int)(p_e.Bounds.Width * progress));
+                    p_e.Graphics.FillRectangle(accentBrush, p_e.Bounds.Left, p_e.Bounds.Bottom - 3, width, 3);
                 }
             }
 
@@ -2183,6 +2337,8 @@ namespace CV_Analyser.Frontend.Pages
                 fg,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
 
+            if (tc.Focused && selected)
+                ControlPaint.DrawFocusRectangle(p_e.Graphics, Rectangle.Inflate(p_e.Bounds, -5, -5), fg, bg);
             tabFont.Dispose();
         }
 

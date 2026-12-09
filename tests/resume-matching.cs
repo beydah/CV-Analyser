@@ -8,6 +8,7 @@ using CV_Analyser.Backend.Core;
 using CV_Analyser.Backend.Resume;
 using CV_Analyser.Backend.AI;
 using CV_Analyser.Tests;
+using CV_Analyser.Frontend.Pages;
 
 internal static class ResumeMatchingTest
 {
@@ -16,18 +17,25 @@ internal static class ResumeMatchingTest
         if (!condition) throw new Exception(message);
     }
 
-    private static void CheckWindowsForm(string appPath, string folder, string screenshotsDir)
+    private static void CheckWindowsForm(string folder, string screenshotsDir)
     {
-        var type = Assembly.LoadFrom(appPath).GetType("CV_Analyser.Frontend.Pages.C_Analyser", true);
+        var type = typeof(C_Analyser);
         const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
-        using (var form = (Form)Activator.CreateInstance(type))
+        using (var form = new C_Analyser())
         {
             form.StartPosition = FormStartPosition.Manual;
             form.Location = new System.Drawing.Point(-32000, -32000);
             form.Show();
             Check((bool)type.GetMethod("F_Open_Resume_Folder", privateInstance)
                 .Invoke(form, new object[] { folder }), "The WinForms analyser must load the PDF folder.");
+            var steps = (TabControl)type.GetField("tabControl_Steps", privateInstance).GetValue(form);
+            Check(steps.SelectedTab == (TabPage)type.GetField("step_Cvs", privateInstance).GetValue(form),
+                "Importing PDFs must keep the CV step visible.");
             Capture(form, screenshotsDir, "workflow-01-import");
+            var next = (Button)form.Controls.Find("button_Next_Criteria", true).Single();
+            next.PerformClick();
+            Check(steps.SelectedTab == (TabPage)type.GetField("step_Criteria", privateInstance).GetValue(form),
+                "The Next button must open criteria.");
             var keyword = (TextBox)type.GetField("textBox_Keyword", privateInstance).GetValue(form);
             var criteria = new[] { "data science", "engineering", "veri analizi", "mühendisliği" };
             foreach (string criterion in criteria)
@@ -37,21 +45,33 @@ internal static class ResumeMatchingTest
             }
             Capture(form, screenshotsDir, "workflow-02-criteria");
             type.GetMethod("F_Button_Sort_Click", privateInstance).Invoke(form, new object[] { null, EventArgs.Empty });
+            Check(steps.SelectedTab == (TabPage)type.GetField("step_Results", privateInstance).GetValue(form),
+                "Ranking must open the results step.");
             var grid = (DataGridView)type.GetField("dataGridView_Resumes", privateInstance).GetValue(form);
             var result = (System.Data.DataTable)grid.DataSource;
             Check(result.Rows.Count == 2 && result.Rows.Cast<System.Data.DataRow>().All(row => (int)row["Score"] == 50),
                 "Both real WinForms grid results must display two of four criteria, worth 50% each.");
-            var tabs = (TabControl)type.GetField("tabControl_Workspace", privateInstance).GetValue(form);
-            tabs.SelectedTab = (TabPage)type.GetField("tabPage_Matrix", privateInstance).GetValue(form);
+            Capture(form, screenshotsDir, "workflow-03-results");
+            var theme = (ComboBox)type.GetField("comboBox_Toolbar_Theme", privateInstance).GetValue(form);
+            theme.SelectedIndex = 2;
+            Check(C_App_Settings.Load().ThemeMode == "Dark" && CV_Analyser.Frontend.Atoms.C_Theme.IsDark,
+                "The toolbar Dark option must update and persist the active theme.");
+            Capture(form, screenshotsDir, "workflow-03-results-dark");
+            theme.SelectedIndex = 0;
+            Check(C_App_Settings.Load().ThemeMode == "System", "The toolbar System option must persist.");
+            theme.SelectedIndex = 1;
             var count = (NumericUpDown)type.GetField("numericUpDown_Compare_Count", privateInstance).GetValue(form);
             count.Value = 2;
+            var compare = (Button)type.GetField("button_Top_Compare", privateInstance).GetValue(form);
+            compare.PerformClick();
+            Check(steps.SelectedTab == (TabPage)type.GetField("step_Comparison", privateInstance).GetValue(form),
+                "The comparison action must open the comparison step.");
             var matrixField = type.GetField("_lastMatrix", privateInstance);
             var build = (Button)type.GetField("button_Build_Matrix", privateInstance).GetValue(form);
             var progress = (ProgressBar)type.GetField("progressBar_Main", privateInstance).GetValue(form);
             var progressLabel = (Label)type.GetField("label_Matrix_Progress", privateInstance).GetValue(form);
             var uiText = (CV_Analyser.Frontend.Atoms.C_Ui_Text)type.GetField("_uiText", privateInstance).GetValue(form);
             string completed = uiText.Get("Completed (");
-            build.PerformClick();
             var timeout = System.Diagnostics.Stopwatch.StartNew();
             while ((!build.Enabled || !progressLabel.Text.StartsWith(completed, StringComparison.Ordinal))
                 && timeout.Elapsed < TimeSpan.FromSeconds(30))
@@ -66,7 +86,13 @@ internal static class ResumeMatchingTest
             Check(progress.Value == 0 && progressLabel.Text.StartsWith(completed, StringComparison.Ordinal),
                 "Queued progress updates must not overwrite the completed comparison state. "
                 + "Progress: " + progress.Value + "; status: " + progressLabel.Text);
-            Capture(form, screenshotsDir, "workflow-03-compare");
+            Capture(form, screenshotsDir, "workflow-04-comparison");
+            if (!string.IsNullOrWhiteSpace(screenshotsDir))
+            {
+                theme.SelectedIndex = 2;
+                Capture(form, screenshotsDir, "workflow-04-comparison-dark");
+                theme.SelectedIndex = 1;
+            }
             form.Close();
         }
     }
@@ -94,7 +120,7 @@ internal static class ResumeMatchingTest
         }
     }
 
-    public static void Run(string[] args, string screenshotsDir)
+    public static void Run(string screenshotsDir)
     {
         string[] evidence;
         var criteria = new[] { "C#", "C++", ".NET", "data science", "SQL", "c#" };
@@ -120,6 +146,7 @@ internal static class ResumeMatchingTest
         {
             Environment.CurrentDirectory = temp;
             C_App_Settings.CustomSettingsPath = Path.Combine(temp, "settings.json");
+            new C_App_Settings { ThemeMode = "Light" }.Save();
             Environment.SetEnvironmentVariable("GEMINI_API_KEY", null);
             PdfFixture.Write(Path.Combine(temp, "valid.pdf"), "C# C++ Data Science");
             PdfFixture.Write(Path.Combine(temp, "no-text.pdf"), null);
@@ -151,7 +178,7 @@ internal static class ResumeMatchingTest
                 "Each bilingual fixture must match two of six unique criteria exactly once.");
             Check(columnBatch.MissingCriteria.SequenceEqual(new[] { "data analytics", "veri görselleştirme" }),
                 "A phrase must not join text across independent columns.");
-            if (args.Length > 0) CheckWindowsForm(args[0], columns, screenshotsDir);
+            CheckWindowsForm(columns, screenshotsDir);
         }
         finally
         {

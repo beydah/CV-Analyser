@@ -473,7 +473,7 @@ namespace CV_Analyser.Frontend.Pages
             this.button_Top_Settings.Margin = new System.Windows.Forms.Padding(0, 2, 0, 0);
             this.button_Top_Settings.Name = "button_Top_Settings";
             this.button_Top_Settings.Padding = new System.Windows.Forms.Padding(8, 0, 8, 0);
-            this.button_Top_Settings.Size = new System.Drawing.Size(96, 32);
+            this.button_Top_Settings.Size = new System.Drawing.Size(116, 32);
             this.button_Top_Settings.TabIndex = 7;
             this.button_Top_Settings.Tag = "ghost";
             this.button_Top_Settings.Text = "Settings";
@@ -828,7 +828,7 @@ namespace CV_Analyser.Frontend.Pages
             this.button_Delete.Margin = new System.Windows.Forms.Padding(0, 0, 4, 0);
             this.button_Delete.Name = "button_Delete";
             this.button_Delete.TabIndex = 14;
-            this.button_Delete.Tag = "danger";
+            this.button_Delete.Tag = "secondary";
             this.button_Delete.Text = "Remove (Del)";
             this.button_Delete.Click += new System.EventHandler(this.F_Button_Delete_Click);
 
@@ -1956,7 +1956,7 @@ namespace CV_Analyser.Frontend.Pages
             this.tlp_Matrix_Toolbar.BackColor = System.Drawing.Color.Transparent;
             this.tlp_Matrix_Toolbar.ColumnCount = 2;
             this.tlp_Matrix_Toolbar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlp_Matrix_Toolbar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 430F));
+            this.tlp_Matrix_Toolbar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 490F));
             this.tlp_Matrix_Toolbar.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlp_Matrix_Toolbar.Name = "tlp_Matrix_Toolbar";
             this.tlp_Matrix_Toolbar.RowCount = 1;
@@ -2023,7 +2023,7 @@ namespace CV_Analyser.Frontend.Pages
             this.button_Export_Matrix_Pdf.Font = new System.Drawing.Font("Segoe UI Semibold", 8.8F, System.Drawing.FontStyle.Bold);
             this.button_Export_Matrix_Pdf.Margin = new System.Windows.Forms.Padding(6, 1, 0, 0);
             this.button_Export_Matrix_Pdf.Name = "button_Export_Matrix_Pdf";
-            this.button_Export_Matrix_Pdf.Size = new System.Drawing.Size(92, 32);
+            this.button_Export_Matrix_Pdf.Size = new System.Drawing.Size(120, 32);
             this.button_Export_Matrix_Pdf.TabIndex = 55;
             this.button_Export_Matrix_Pdf.Tag = "secondary";
             this.button_Export_Matrix_Pdf.Text = "Export PDF";
@@ -2033,7 +2033,7 @@ namespace CV_Analyser.Frontend.Pages
             this.button_Export_Matrix_Html.Font = new System.Drawing.Font("Segoe UI Semibold", 8.8F, System.Drawing.FontStyle.Bold);
             this.button_Export_Matrix_Html.Margin = new System.Windows.Forms.Padding(6, 1, 0, 0);
             this.button_Export_Matrix_Html.Name = "button_Export_Matrix_Html";
-            this.button_Export_Matrix_Html.Size = new System.Drawing.Size(98, 32);
+            this.button_Export_Matrix_Html.Size = new System.Drawing.Size(126, 32);
             this.button_Export_Matrix_Html.TabIndex = 54;
             this.button_Export_Matrix_Html.Tag = "secondary";
             this.button_Export_Matrix_Html.Text = "Export HTML";
@@ -2045,7 +2045,7 @@ namespace CV_Analyser.Frontend.Pages
             this.button_Cancel_Matrix.Name = "button_Cancel_Matrix";
             this.button_Cancel_Matrix.Size = new System.Drawing.Size(74, 32);
             this.button_Cancel_Matrix.TabIndex = 53;
-            this.button_Cancel_Matrix.Tag = "danger";
+            this.button_Cancel_Matrix.Tag = "secondary";
             this.button_Cancel_Matrix.Text = "Cancel";
             this.button_Cancel_Matrix.Click += new System.EventHandler(this.F_Button_Cancel_Matrix_Click);
 

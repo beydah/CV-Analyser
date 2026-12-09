@@ -30,7 +30,7 @@ Thank you for your interest in contributing! This guide covers the coding standa
    ```bash
    git checkout -b feature/your-feature-name
    ```
-5. Follow the [Environment Setup](docs/environment_setup.md) guide to configure your development environment.
+5. Follow the [Build and test on Windows](docs/build.md) guide to configure your development environment.
 
 ---
 
@@ -170,7 +170,7 @@ keywords during CV analysis scoring.
 
 ## Pull Requests
 
-1. Ensure the project builds with **0 errors** (`msbuild CV_Analyser.csproj /p:Configuration=Debug`)
+1. Ensure the project builds with **0 errors** (`dotnet build CV_Analyser.sln --configuration Debug`)
 2. Follow all naming conventions and region rules
 3. Update documentation if your change affects the architecture or API
 4. Write a clear PR description explaining **what** and **why**
@@ -185,7 +185,7 @@ keywords during CV analysis scoring.
 Use the [Bug Report template](.github/ISSUE_TEMPLATE/bug_report.md) and include:
 - Steps to reproduce
 - Expected vs actual behavior
-- OS and .NET Framework version
+- Windows version and .NET desktop runtime version
 - Screenshots if applicable
 
 ### Feature Requests

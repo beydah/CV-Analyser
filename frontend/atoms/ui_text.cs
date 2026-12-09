@@ -9,6 +9,17 @@ namespace CV_Analyser.Frontend.Atoms
     {
         private static readonly Dictionary<string, string> Turkish = new Dictionary<string, string>(StringComparer.Ordinal)
         {
+            { "Continue to criteria →", "Kriterlere devam et →" },
+            { "Continue to criteria", "Kriterlere devam et" },
+            { "CV folder ready", "CV klasörü hazır" },
+            { "Continue to criteria or choose another folder.", "Kriterlere devam edin veya başka bir klasör seçin." },
+            { "Workflow steps", "İş akışı adımları" },
+            { "1  CVs", "1  CV'ler" },
+            { "2  Criteria", "2  Kriterler" },
+            { "3  Results", "3  Sonuçlar" },
+            { "4  Comparison", "4  Karşılaştırma" },
+            { "System", "Sistem" },
+            { "Could not save theme preference.", "Tema tercihi kaydedilemedi." },
             { "File ▾", "Dosya ▾" },
             { "Help ▾", "Yardım ▾" },
             { "Open Folder", "Klasör Aç" },

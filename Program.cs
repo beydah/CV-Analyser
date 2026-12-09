@@ -1,4 +1,4 @@
-﻿#region HEADER
+#region HEADER
 // File: Program.cs
 // Project: CV_Analyser
 // Description: Application entry point with DPI awareness and persisted theme bootstrap
@@ -6,7 +6,6 @@
 
 #region LIBRARIES
 using System;
-using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using CV_Analyser.Backend.Core;
 using CV_Analyser.Frontend.Atoms;
@@ -18,28 +17,12 @@ namespace CV_Analyser
     // Application entry point class
     internal static class C_Program
     {
-        #region INTEROP
-        [DllImport("user32.dll")]
-        private static extern bool SetProcessDpiAwarenessContext(IntPtr dpiContext);
-        #endregion
-
         #region FUNCTIONS
         // Main entry point for the application
         [STAThread]
-        static void Main(string[] args)
+        static void Main()
         {
-            try
-            {
-                // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = -4
-                SetProcessDpiAwarenessContext((IntPtr)(-4));
-            }
-            catch
-            {
-                // Ignore on older Windows builds that do not expose SetProcessDpiAwarenessContext
-            }
-
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
+            ApplicationConfiguration.Initialize();
 
             C_App_Settings settings = C_App_Settings.Load();
             C_Theme.SetThemeMode(settings.ThemeMode);

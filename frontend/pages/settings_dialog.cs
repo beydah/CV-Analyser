@@ -158,6 +158,7 @@ namespace CV_Analyser.Frontend.Pages
             comboBox_Theme.Font = new Font("Segoe UI", 10f);
             comboBox_Theme.Items.Add(T("Light"));
             comboBox_Theme.Items.Add(T("Dark"));
+            comboBox_Theme.Items.Add(T("System"));
             comboBox_Theme.TabIndex = 0;
 
             formGrid.Controls.Add(themeLabel, 0, 0);
@@ -335,7 +336,7 @@ namespace CV_Analyser.Frontend.Pages
             string theme = string.Equals(_settings.ThemeMode, "Dark", StringComparison.OrdinalIgnoreCase)
                 ? "Dark"
                 : "Light";
-            comboBox_Theme.SelectedIndex = theme == "Dark" ? 1 : 0;
+            comboBox_Theme.SelectedIndex = _settings.ThemeMode == "System" ? 2 : theme == "Dark" ? 1 : 0;
             comboBox_Language.SelectedIndex = _settings.LanguageCode == C_Ui_Text.TurkishLanguageCode ? 1 : 0;
 
             int limit = _settings.DefaultCandidateLimit;
@@ -411,7 +412,7 @@ namespace CV_Analyser.Frontend.Pages
         {
             try
             {
-                _settings.ThemeMode = comboBox_Theme.SelectedIndex == 1 ? "Dark" : "Light";
+                _settings.ThemeMode = comboBox_Theme.SelectedIndex == 2 ? "System" : comboBox_Theme.SelectedIndex == 1 ? "Dark" : "Light";
                 _settings.LanguageCode = comboBox_Language.SelectedIndex == 1
                     ? C_Ui_Text.TurkishLanguageCode
                     : C_App_Settings.DefaultLanguageCode;

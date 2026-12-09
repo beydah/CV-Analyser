@@ -225,14 +225,18 @@ namespace CV_Analyser.Tests
                     GetFieldValue<Button>(analyser, "button_Top_Ai_Audit"),
                     GetFieldValue<Button>(analyser, "button_Top_Compare"),
                     GetFieldValue<Button>(analyser, "button_Top_Settings"),
-                    GetFieldValue<Button>(analyser, "button_Browse_Folder"),
+                    GetFieldValue<ComboBox>(analyser, "comboBox_Toolbar_Theme")
+                }, "Analyser toolbar");
+
+                AssertTabOrder(new Control[]
+                {
                     GetFieldValue<TextBox>(analyser, "textBox_Keyword"),
                     GetFieldValue<Button>(analyser, "button_Add_Keyword"),
                     GetFieldValue<ListBox>(analyser, "listBox_Keywords"),
                     GetFieldValue<Button>(analyser, "button_Delete"),
                     GetFieldValue<Button>(analyser, "button_Clear_Keywords"),
                     GetFieldValue<Button>(analyser, "button_Sort")
-                }, "C_Analyser");
+                }, "Criteria step");
 
                 analyser.StartPosition = FormStartPosition.Manual;
                 analyser.Location = new Point(-32000, -32000);
@@ -291,8 +295,8 @@ namespace CV_Analyser.Tests
                         InvokePrivateMethod(analyser, "F_Populate_Matrix_Grid");
                         InvokePrivateMethod(analyser, "F_Apply_Matrix_Cell_Styles");
 
-                        TabControl tabs = GetFieldValue<TabControl>(analyser, "tabControl_Workspace");
-                        TabPage matrixTab = GetFieldValue<TabPage>(analyser, "tabPage_Matrix");
+                        TabControl tabs = GetFieldValue<TabControl>(analyser, "tabControl_Steps");
+                        TabPage matrixTab = GetFieldValue<TabPage>(analyser, "step_Comparison");
                         tabs.SelectedTab = matrixTab;
 
                         DataGridView matrixGrid = GetFieldValue<DataGridView>(analyser, "dataGridView_Matrix");
@@ -334,8 +338,8 @@ namespace CV_Analyser.Tests
             {
                 Check(GetFieldValue<Button>(analyser, "button_Menu_File").Text.StartsWith("Dosya", StringComparison.Ordinal),
                     "The Turkish file menu must show Dosya.");
-                Check(GetFieldValue<TabPage>(analyser, "tabPage_Matrix").Text == "Aday Karşılaştırması",
-                    "The Turkish matrix tab must show Aday Karşılaştırması.");
+                Check(GetFieldValue<TabPage>(analyser, "step_Comparison").Text.Contains("Karşılaştırma", StringComparison.Ordinal),
+                    "The Turkish matrix tab must show Karşılaştırma.");
                 analyser.StartPosition = FormStartPosition.Manual;
                 analyser.Location = new Point(-32000, -32000);
                 analyser.Show();

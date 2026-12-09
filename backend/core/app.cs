@@ -19,7 +19,7 @@ namespace CV_Analyser.Backend.Core
     internal static class C_Constants
     {
         public static readonly string APP_NAME = ConfigurationManager.AppSettings["AppName"] ?? "CV Analyser";
-        public static readonly string APP_VERSION = ConfigurationManager.AppSettings["AppVersion"] ?? "1.0.0";
+        public static readonly string APP_VERSION = ConfigurationManager.AppSettings["AppVersion"] ?? "2.0.0";
         public static readonly bool ENABLE_LOGGING = F_Parse_Bool(ConfigurationManager.AppSettings["EnableLogging"]);
         public static readonly string LOG_DIRECTORY = ConfigurationManager.AppSettings["LogDirectory"] ?? "logs";
 

@@ -111,7 +111,15 @@ namespace CV_Analyser.Frontend.Atoms
                 return;
             }
 
-            _isDark = string.Equals(themeMode.Trim(), "Dark", StringComparison.OrdinalIgnoreCase);
+            if (string.Equals(themeMode.Trim(), "System", StringComparison.OrdinalIgnoreCase))
+            {
+                using (Microsoft.Win32.RegistryKey key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
+                {
+                    object value = key == null ? null : key.GetValue("AppsUseLightTheme");
+                    _isDark = value is int && (int)value == 0;
+                }
+            }
+            else _isDark = string.Equals(themeMode.Trim(), "Dark", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>

@@ -227,6 +227,10 @@ namespace CV_Analyser.Backend.Core
                 {
                     ThemeMode = "Dark";
                 }
+                else if (string.Equals(trimmedTheme, "System", StringComparison.OrdinalIgnoreCase))
+                {
+                    ThemeMode = "System";
+                }
                 else if (string.Equals(trimmedTheme, "Light", StringComparison.OrdinalIgnoreCase))
                 {
                     ThemeMode = "Light";

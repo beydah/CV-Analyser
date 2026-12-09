@@ -2,13 +2,17 @@
 
 ## Review resumes
 
-Add individual PDF files or a folder. Enter the criteria for the role and start an analysis. Open a candidate’s evidence before relying on a score. When the comparison matrix is available, compare candidates against the same criteria.
+Add individual PDF files or a folder on **CVs**. Enter the job requirements on **Criteria**, then run the analysis. Use **Results** to review each score and its evidence. Open **Comparison** to review candidates against the same criteria.
 
 PDFs with selectable text provide the most predictable results. Scanned documents may appear as files without extractable text. Review those files separately or enable the optional OCR fallback in Settings when appropriate.
 
 ## Change the interface language
 
 Choose English or Turkish in Settings and save. Restart the application to apply the selected language to all windows. The interface language and the language of the resumes are independent.
+
+## Change the theme
+
+Choose **System**, **Light**, or **Dark** from the toolbar. System uses the Windows theme. CV Analyser remembers your choice and keeps the current resumes and criteria when you switch.
 
 ## Data handling
 

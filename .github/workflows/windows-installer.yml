@@ -1,0 +1,46 @@
+name: Verify Windows installer
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish self-contained Windows application
+        run: dotnet publish CV_Analyser.csproj -c Release -r win-x64 --self-contained true -o "$env:RUNNER_TEMP/cv-publish"
+      - name: Compile installer
+        shell: pwsh
+        run: |
+          $download = Join-Path $env:RUNNER_TEMP 'innosetup-6.7.4.exe'
+          Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $download
+          if ((Get-FileHash -LiteralPath $download).Hash -ne 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c') {
+            throw "Inno Setup download failed its checksum."
+          }
+          $tools = Join-Path $env:RUNNER_TEMP 'inno-compiler'
+          $install = Start-Process -FilePath $download -WindowStyle Hidden -Wait -PassThru -ArgumentList @(
+            '/CURRENTUSER', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/NOICONS', "/DIR=`"$tools`""
+          )
+          if ($install.ExitCode -ne 0) { throw "Inno Setup installation failed." }
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/cv-installer" | Out-Null
+          $compiler = Join-Path $tools 'ISCC.exe'
+          & $compiler "/DPublishDir=$env:RUNNER_TEMP/cv-publish" "/DOutputDir=$env:RUNNER_TEMP/cv-installer" installer/cv-analyser.iss
+          if ($LASTEXITCODE -ne 0) { throw "Installer compilation failed." }
+      - name: Verify installation and removal
+        shell: pwsh
+        run: ./scripts/test-installer.ps1 -Installer "$env:RUNNER_TEMP/cv-installer/CV-Analyser-2.0.0-win-x64-setup.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cv-analyser-windows-installer
+          path: ${{ runner.temp }}/cv-installer/*.exe
+          if-no-files-found: error

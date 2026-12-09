@@ -46,7 +46,7 @@ namespace CV_Analyser.Tests
                 var page = document.AddPage();
                 using (var graphics = XGraphics.FromPdfPage(page))
                 {
-                    var font = new XFont("Arial", 12, XFontStyle.Regular,
+                    var font = new XFont("Arial", 12, XFontStyleEx.Regular,
                         new XPdfFontOptions(PdfFontEncoding.Unicode));
                     draw(graphics, font);
                 }

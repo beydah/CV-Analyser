@@ -1,4 +1,5 @@
 using System;
+using System.Windows.Forms;
 
 namespace CV_Analyser.Tests
 {
@@ -26,36 +27,13 @@ namespace CV_Analyser.Tests
             return string.IsNullOrWhiteSpace(envDir) ? null : envDir.Trim();
         }
 
-        private static string[] FilterResumeMatchingArgs(string[] args)
-        {
-            if (args == null || args.Length == 0)
-            {
-                return new string[0];
-            }
-
-            var filtered = new System.Collections.Generic.List<string>();
-            for (int i = 0; i < args.Length; i++)
-            {
-                string arg = args[i] ?? string.Empty;
-                if (arg.StartsWith("--screenshots-dir=", StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-                if (string.Equals(arg, "--screenshots-dir", StringComparison.OrdinalIgnoreCase))
-                {
-                    i++;
-                    continue;
-                }
-                filtered.Add(arg);
-            }
-            return filtered.ToArray();
-        }
-
         [STAThread]
         public static int Main(string[] args)
         {
+            Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
             string[] safeArgs = args ?? new string[0];
-            string[] resumeArgs = FilterResumeMatchingArgs(safeArgs);
             string screenshotsDir = ResolveScreenshotsDir(safeArgs);
             int passed = 0;
             const int total = 5;
@@ -63,7 +41,7 @@ namespace CV_Analyser.Tests
             try
             {
                 Console.WriteLine("=== [1/5] Running ResumeMatchingTest ===");
-                ResumeMatchingTest.Run(resumeArgs, screenshotsDir);
+                ResumeMatchingTest.Run(screenshotsDir);
                 passed++;
 
                 Console.WriteLine("=== [2/5] Running PathSafetyTests ===");
